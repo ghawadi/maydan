@@ -1,0 +1,11 @@
+node_modules
+dist
+data
+.tmp-data
+.tmp-e2e-data
+.tmp-shots
+.git
+.env
+*.log
+tsc-out.txt
+.tmp-*

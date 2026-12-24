@@ -1,0 +1,245 @@
+// Character definitions & procedural rig pose shared by the 2D canvas painter
+// and the 3D Three.js character builder. One skin = same colors, proportions,
+// accessories and animation language in both renderers.
+
+export type HatKind = 'antenna' | 'headband' | 'cap' | 'hood' | 'spikes' | 'bun';
+
+export interface SkinDef {
+  id: string;
+  nameEn: string;
+  nameAr: string;
+  primary: string; // jacket / shirt
+  secondary: string; // pants
+  accent: string; // trim, accessories
+  skin: string; // skin tone
+  hair: string;
+  hat: HatKind;
+}
+
+export const SKINS: SkinDef[] = [
+  {
+    id: 'nova',
+    nameEn: 'Nova',
+    nameAr: 'نوفا',
+    primary: '#4DC3FF',
+    secondary: '#1E2E73',
+    accent: '#FFD166',
+    skin: '#F3C6A5',
+    hair: '#2B2B45',
+    hat: 'antenna',
+  },
+  {
+    id: 'layla',
+    nameEn: 'Layla',
+    nameAr: 'ليلى',
+    primary: '#FF8FAB',
+    secondary: '#5B2A56',
+    accent: '#FFE066',
+    skin: '#E8B48C',
+    hair: '#3B1F2B',
+    hat: 'headband',
+  },
+  {
+    id: 'omar',
+    nameEn: 'Omar',
+    nameAr: 'عمر',
+    primary: '#2BE3A4',
+    secondary: '#0E4F4A',
+    accent: '#FF5D73',
+    skin: '#C98B62',
+    hair: '#1E1E2A',
+    hat: 'cap',
+  },
+  {
+    id: 'zaid',
+    nameEn: 'Zaid',
+    nameAr: 'زيد',
+    primary: '#FFB84D',
+    secondary: '#6B3E12',
+    accent: '#4DC3FF',
+    skin: '#D9A079',
+    hair: '#2A1F1A',
+    hat: 'hood',
+  },
+  {
+    id: 'salem',
+    nameEn: 'Salem',
+    nameAr: 'سالم',
+    primary: '#8B7CFF',
+    secondary: '#2A1F6B',
+    accent: '#2BE3A4',
+    skin: '#B77B55',
+    hair: '#14121F',
+    hat: 'spikes',
+  },
+  {
+    id: 'maha',
+    nameEn: 'Maha',
+    nameAr: 'مها',
+    primary: '#FF5D73',
+    secondary: '#5A1727',
+    accent: '#FFD166',
+    skin: '#F0BE9C',
+    hair: '#3A2230',
+    hat: 'bun',
+  },
+];
+
+export const SKIN_MAP: Record<string, SkinDef> = Object.fromEntries(SKINS.map((s) => [s.id, s]));
+
+export function getSkin(id: string | undefined): SkinDef {
+  return (id && SKIN_MAP[id]) || SKINS[0];
+}
+
+// ─── Rig pose ───────────────────────────────────────────────────────────────
+// All limb angles are in radians relative to "hanging down".
+// Positive = swing forward (toward facing direction), negative = swing back.
+
+export interface RigPose {
+  legA: number;
+  legB: number;
+  armA: number;
+  armB: number;
+  /** forward lean of the torso */
+  lean: number;
+  /** vertical bob offset (in character heights, roughly -0.05..0.05) */
+  bob: number;
+  /** 0..1 squash & stretch */
+  squash: number;
+  /** true while airborne */
+  air: boolean;
+  /** 0..1 attack extension for extra effects (hand glow / snowball release) */
+  reach: number;
+}
+
+export interface PoseInputs {
+  /** walk cycle phase in radians (accumulated by distance) */
+  phase: number;
+  /** 0..1 how fast the character is moving */
+  move: number;
+  /** ANIM_* constant */
+  anim: number;
+  /** remaining time of the current action animation (seconds) */
+  animT: number;
+  grounded: boolean;
+  vz: number;
+  stunned: boolean;
+  time: number;
+}
+
+const ANIM_DUR: Record<number, number> = { 1: 0.28, 2: 0.3, 3: 0.22, 4: 0.6 };
+
+export function computePose(p: PoseInputs): RigPose {
+  const m = Math.max(0, Math.min(1, p.move));
+  const swing = Math.sin(p.phase) * 0.78 * m;
+  let legA = swing;
+  let legB = -swing;
+  let armA = -swing * 0.85;
+  let armB = swing * 0.85;
+  let lean = 0.08 * m;
+  let bob = Math.abs(Math.sin(p.phase)) * 0.04 * m + Math.sin(p.time * 2.4) * 0.012;
+  let squash = 1;
+  let air = false;
+  let reach = 0;
+
+  if (!p.grounded) {
+    air = true;
+    const rising = p.vz > 0;
+    legA = rising ? 0.55 : 0.32;
+    legB = rising ? -0.5 : 0.18;
+    armA = rising ? 2.2 : 1.5;
+    armB = rising ? 1.9 : 1.3;
+    lean = 0.12;
+    bob = 0;
+    squash = 1.04;
+  }
+
+  if (p.animT > 0) {
+    const dur = ANIM_DUR[p.anim] || 0.3;
+    const t = Math.max(0, Math.min(1, 1 - p.animT / dur));
+    const pulse = Math.sin(t * Math.PI);
+    if (p.anim === 1) {
+      // attack: dominant arm snaps forward
+      armB = 0.4 + pulse * 1.9;
+      armA = -0.3 - pulse * 0.4;
+      lean += pulse * 0.18;
+      reach = pulse;
+    } else if (p.anim === 2) {
+      // dash: streamlined
+      lean += 0.42 * pulse;
+      armA = -0.7 - pulse * 0.4;
+      armB = -0.7 - pulse * 0.4;
+      legA = -0.5 * pulse;
+      legB = 0.55 * pulse;
+      squash = 1 + 0.06 * pulse;
+    } else if (p.anim === 3) {
+      // hit reaction
+      lean -= pulse * 0.35;
+      armA = 0.9 * pulse;
+      armB = 0.7 * pulse;
+      bob += pulse * 0.03;
+    } else if (p.anim === 4) {
+      // super cast: both arms thrown up
+      armA = 0.5 + pulse * 2.4;
+      armB = 0.5 + pulse * 2.4;
+      lean -= pulse * 0.12;
+      bob += pulse * 0.07;
+      reach = pulse;
+      squash = 1 + 0.05 * pulse;
+    }
+  }
+
+  if (p.stunned) {
+    const wob = Math.sin(p.time * 18) * 0.12;
+    armA = 0.25 + wob;
+    armB = -0.2 - wob;
+    lean = wob * 1.4;
+    bob += Math.sin(p.time * 22) * 0.015;
+    legA *= 0.3;
+    legB *= 0.3;
+  }
+
+  return { legA, legB, armA, armB, lean, bob, squash, air, reach };
+}
+
+// ─── Bot names ──────────────────────────────────────────────────────────────
+
+export const BOT_NAMES_EN = [
+  'Bolt',
+  'Zephyr',
+  'Pixel',
+  'Comet',
+  'Echo',
+  'Rocket',
+  'Nimbus',
+  'Turbo',
+  'Fable',
+  'Quartz',
+  'Blitz',
+  'Onyx',
+  'Sonic',
+  'Vortex',
+  'Juno',
+  'Cosmo',
+];
+
+export const BOT_NAMES_AR = [
+  'برق',
+  'صاروخ',
+  'نجم',
+  'صقر',
+  'ظل',
+  'فهد',
+  'نيزك',
+  'عبقري',
+  'شهاب',
+  'رعد',
+  'خبير',
+  'سريع',
+];
+
+export const BOT_LEVEL_NAMES: Record<number, { en: string; ar: string }> = {
+  0: { en: 'Rookie', ar: 'مبتدئ' },
+  1: { en: 'Pro', ar: 'محترف' },
+  2: { en: 'Legend', ar: 'أسطورة' },
+};

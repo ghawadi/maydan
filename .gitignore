@@ -1,0 +1,28 @@
+# dependencies
+node_modules/
+
+# build output
+dist/
+
+# local data & logs
+data/
+.tmp-data/
+.tmp-e2e-data/
+.tmp-*/
+.tmp-*.log
+.tmp-*.txt
+.tmp-*.cjs
+.tmp-*.mjs
+.tmp-*.csv
+tsc-out.txt
+*.log
+
+# environment
+.env
+.env.local
+
+# editors / os
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
