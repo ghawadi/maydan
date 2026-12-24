@@ -236,14 +236,22 @@ export function pickSpawn(room: Room, p: ServerPlayer): SpawnPoint {
   if (!cands.length) {
     return { x: room.map.w / 2, y: room.map.h / 2, dir: 0 };
   }
-  let best = cands[p.spawnOrdinal % cands.length];
-  const others = [...room.playersMap.values()].filter((q) => q.id !== p.id);
-  for (let k = 0; k < cands.length; k++) {
-    const c = cands[(p.spawnOrdinal + k) % cands.length];
-    const busy = others.some((q) => Math.abs(q.x - c.x) + Math.abs(q.y - c.y) < 0.9);
-    if (!busy) {
-      best = c;
-      break;
+  // random spawn: sample a few points and prefer one far from living rivals
+  const others = [...room.playersMap.values()].filter((q) => q.id !== p.id && q.alive);
+  let best = cands[Math.floor(Math.random() * cands.length)];
+  if (others.length) {
+    let bestScore = -Infinity;
+    const samples = Math.min(cands.length + 2, 8);
+    for (let k = 0; k < samples; k++) {
+      const c = cands[Math.floor(Math.random() * cands.length)];
+      let nearest = 12;
+      for (const q of others) nearest = Math.min(nearest, Math.hypot(q.x - c.x, q.y - c.y));
+      const occupied = nearest < 0.9;
+      const score = (occupied ? -40 : 0) + nearest + Math.random() * 1.2;
+      if (score > bestScore) {
+        bestScore = score;
+        best = c;
+      }
     }
   }
   let dir = best.dir;

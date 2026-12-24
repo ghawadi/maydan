@@ -5,11 +5,13 @@ import '@fontsource-variable/space-grotesk';
 import './styles.css';
 import App from './App';
 import { I18nProvider } from './lib/i18n';
+import { ThemeProvider } from './lib/theme';
 import { AuthProvider } from './lib/auth';
 import { ToastProvider } from './components/ui';
 
 createRoot(document.getElementById('root')!).render(
   <BrowserRouter>
+    <ThemeProvider>
     <I18nProvider>
       <AuthProvider>
         <ToastProvider>
@@ -17,5 +19,6 @@ createRoot(document.getElementById('root')!).render(
         </ToastProvider>
       </AuthProvider>
     </I18nProvider>
+    </ThemeProvider>
   </BrowserRouter>,
 );

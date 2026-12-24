@@ -1,53 +1,35 @@
 // Character definitions & procedural rig pose shared by the 2D canvas painter
-// and the 3D Three.js character builder. One skin = same colors, proportions,
-// accessories and animation language in both renderers.
+// and the 3D Three.js character builder. One skin = same colors, helmet/visor,
+// proportions and animation language in both renderers.
 
-export type HatKind = 'antenna' | 'headband' | 'cap' | 'hood' | 'spikes' | 'bun';
+export type HatKind = 'cap' | 'hood' | 'helmet' | 'crest' | 'antenna' | 'wreath' | 'wrap';
 
 export interface SkinDef {
   id: string;
   nameEn: string;
   nameAr: string;
-  primary: string; // jacket / shirt
-  secondary: string; // pants
+  primary: string; // jacket / armor
+  secondary: string; // pants / mask fabric
   accent: string; // trim, accessories
-  skin: string; // skin tone
+  skin: string; // hands / neck tone
   hair: string;
+  visor: string; // glowing face shield colour
   hat: HatKind;
 }
 
+// Ten hero styles. Every hero's face is covered by a mask and a glowing visor,
+// so the cast stays stylised and consistent across 2D and 3D.
 export const SKINS: SkinDef[] = [
-  {
-    id: 'nova',
-    nameEn: 'Nova',
-    nameAr: 'نوفا',
-    primary: '#4DC3FF',
-    secondary: '#1E2E73',
-    accent: '#FFD166',
-    skin: '#F3C6A5',
-    hair: '#2B2B45',
-    hat: 'antenna',
-  },
-  {
-    id: 'layla',
-    nameEn: 'Layla',
-    nameAr: 'ليلى',
-    primary: '#FF8FAB',
-    secondary: '#5B2A56',
-    accent: '#FFE066',
-    skin: '#E8B48C',
-    hair: '#3B1F2B',
-    hat: 'headband',
-  },
   {
     id: 'omar',
     nameEn: 'Omar',
     nameAr: 'عمر',
     primary: '#2BE3A4',
-    secondary: '#0E4F4A',
-    accent: '#FF5D73',
-    skin: '#C98B62',
+    secondary: '#123B4C',
+    accent: '#FFD166',
+    skin: '#D9A079',
     hair: '#1E1E2A',
+    visor: '#8CFFE0',
     hat: 'cap',
   },
   {
@@ -55,10 +37,11 @@ export const SKINS: SkinDef[] = [
     nameEn: 'Zaid',
     nameAr: 'زيد',
     primary: '#FFB84D',
-    secondary: '#6B3E12',
+    secondary: '#4A2F14',
     accent: '#4DC3FF',
-    skin: '#D9A079',
-    hair: '#2A1F1A',
+    skin: '#C98B62',
+    hair: '#1B1612',
+    visor: '#FFE2A1',
     hat: 'hood',
   },
   {
@@ -66,22 +49,96 @@ export const SKINS: SkinDef[] = [
     nameEn: 'Salem',
     nameAr: 'سالم',
     primary: '#8B7CFF',
-    secondary: '#2A1F6B',
+    secondary: '#241C5E',
     accent: '#2BE3A4',
     skin: '#B77B55',
     hair: '#14121F',
-    hat: 'spikes',
+    visor: '#CFC6FF',
+    hat: 'crest',
   },
   {
-    id: 'maha',
-    nameEn: 'Maha',
-    nameAr: 'مها',
+    id: 'fahad',
+    nameEn: 'Fahad',
+    nameAr: 'فهد',
+    primary: '#4DC3FF',
+    secondary: '#14305E',
+    accent: '#FFC857',
+    skin: '#D9A079',
+    hair: '#201A24',
+    visor: '#B5ECFF',
+    hat: 'antenna',
+  },
+  {
+    id: 'rashid',
+    nameEn: 'Rashid',
+    nameAr: 'راشد',
     primary: '#FF5D73',
-    secondary: '#5A1727',
+    secondary: '#3A1626',
+    accent: '#FFC857',
+    skin: '#C98B62',
+    hair: '#19141C',
+    visor: '#FFD2B0',
+    hat: 'helmet',
+  },
+  {
+    id: 'sultan',
+    nameEn: 'Sultan',
+    nameAr: 'سلطان',
+    primary: '#F2C14E',
+    secondary: '#232A5C',
+    accent: '#FFF4D6',
+    skin: '#B77B55',
+    hair: '#181818',
+    visor: '#FFEDBB',
+    hat: 'wreath',
+  },
+  {
+    id: 'tariq',
+    nameEn: 'Tariq',
+    nameAr: 'طارق',
+    primary: '#EAE6D8',
+    secondary: '#1C6B62',
+    accent: '#FF7A3D',
+    skin: '#C98B62',
+    hair: '#1D1A18',
+    visor: '#66F2D6',
+    hat: 'wrap',
+  },
+  {
+    id: 'yousef',
+    nameEn: 'Yousef',
+    nameAr: 'يوسف',
+    primary: '#E63950',
+    secondary: '#22263F',
     accent: '#FFD166',
-    skin: '#F0BE9C',
-    hair: '#3A2230',
-    hat: 'bun',
+    skin: '#D9A079',
+    hair: '#15151F',
+    visor: '#FFB8AD',
+    hat: 'hood',
+  },
+  {
+    id: 'majed',
+    nameEn: 'Majed',
+    nameAr: 'ماجد',
+    primary: '#22B573',
+    secondary: '#0E2E28',
+    accent: '#F4E3A1',
+    skin: '#B77B55',
+    hair: '#171F1B',
+    visor: '#93FFD6',
+    hat: 'helmet',
+  },
+  {
+    id: 'nawaf',
+    nameEn: 'Nawaf',
+    nameAr: 'نواف',
+    primary: '#5B7CFA',
+    secondary: '#1C2550',
+    accent: '#E6ECFF',
+    skin: '#D9A079',
+    hair: '#161A2A',
+    visor: '#C6D8FF',
+    hat: 'cap',
   },
 ];
 
@@ -89,6 +146,11 @@ export const SKIN_MAP: Record<string, SkinDef> = Object.fromEntries(SKINS.map((s
 
 export function getSkin(id: string | undefined): SkinDef {
   return (id && SKIN_MAP[id]) || SKINS[0];
+}
+
+/** True when the given id no longer belongs to the current roster. */
+export function needsSkinRefresh(id: string | undefined): boolean {
+  return !id || !SKIN_MAP[id];
 }
 
 // ─── Rig pose ───────────────────────────────────────────────────────────────
@@ -131,13 +193,13 @@ const ANIM_DUR: Record<number, number> = { 1: 0.28, 2: 0.3, 3: 0.22, 4: 0.6 };
 
 export function computePose(p: PoseInputs): RigPose {
   const m = Math.max(0, Math.min(1, p.move));
-  const swing = Math.sin(p.phase) * 0.78 * m;
+  const swing = Math.sin(p.phase) * 0.86 * m;
   let legA = swing;
   let legB = -swing;
-  let armA = -swing * 0.85;
-  let armB = swing * 0.85;
-  let lean = 0.08 * m;
-  let bob = Math.abs(Math.sin(p.phase)) * 0.04 * m + Math.sin(p.time * 2.4) * 0.012;
+  let armA = -swing * 0.9;
+  let armB = swing * 0.9;
+  let lean = 0.1 * m;
+  let bob = Math.abs(Math.sin(p.phase)) * 0.055 * m + Math.sin(p.time * 2.4) * 0.012;
   let squash = 1;
   let air = false;
   let reach = 0;
@@ -213,13 +275,13 @@ export const BOT_NAMES_EN = [
   'Rocket',
   'Nimbus',
   'Turbo',
-  'Fable',
+  'Titan',
   'Quartz',
   'Blitz',
   'Onyx',
   'Sonic',
   'Vortex',
-  'Juno',
+  'Atlas',
   'Cosmo',
 ];
 

@@ -30,7 +30,7 @@ import { Renderer3D } from './renderer3d';
 import type { RFPlayer, RFFrame, Renderer } from './types';
 import { sfx } from '../lib/sfx';
 
-const STEP = 1 / 30;
+const STEP = 1 / 30; // return-to-step for pending-input replay & 30 Hz network samples
 
 export interface UiPlayer {
   id: string;
@@ -166,13 +166,14 @@ export class RoomClient {
   private errZ = 0;
   private inputSeq = 0;
   private prevSentJump = false;
+  private prevPredJump = false;
 
   // input state
   private keys = new Set<string>();
   private joy = { x: 0, y: 0 };
   private buttons = { atk: false, dash: false, sup: false };
   private mouseAtk = false;
-  private jumpPulse = 0;
+  private jumpPulseUntil = 0;
   private inputDisabled = false;
 
   // questions
@@ -194,7 +195,7 @@ export class RoomClient {
   private lastNow = 0;
   private elapsed = 0;
   private lastHudPush = 0;
-  private simAcc = 0;
+  private sendAcc = 0;
   private simTime = 0;
   private serverOffset = 0;
   private lastBeepSec = -1;
@@ -536,6 +537,7 @@ export class RoomClient {
     this.pending = [];
     this.errX = this.errY = this.errZ = 0;
     this.prevSentJump = false;
+    this.prevPredJump = false;
   }
 
   // ─── snapshots ────────────────────────────────────────────────────────────
@@ -630,8 +632,8 @@ export class RoomClient {
       padT: 0,
     };
     this.pending = [];
-    this.pending = [];
     this.errX = this.errY = this.errZ = 0;
+    this.prevPredJump = false;
     this.predInit = true;
   }
 
@@ -670,16 +672,16 @@ export class RoomClient {
     }
   }
 
-  private simulatePrediction(frame: InputFrame): void {
+  /** Local prediction advances every display frame for buttery-smooth control. */
+  private simulateContinuous(now: number, dt: number): void {
     if (!this.map) return;
     const view = this.lastOwn;
     if (!view || !view.alive) return;
-    const jumpEdge = frame.jump && !this.prevSentJump;
-    this.prevSentJump = frame.jump;
+    const raw = this.readInput(now);
+    const jumpEdge = raw.jump && !this.prevPredJump;
+    this.prevPredJump = raw.jump;
     const params = this.motionParams(view);
-    stepMotion(this.pred, { mx: frame.mx, my: frame.my, jump: jumpEdge }, STEP, this.map, params);
-    this.pending.push({ seq: frame.seq, input: frame, jumpEdge });
-    if (this.pending.length > 100) this.pending.shift();
+    stepMotion(this.pred, { mx: raw.mx, my: raw.my, jump: jumpEdge }, dt, this.map, params);
   }
 
   // ─── input ────────────────────────────────────────────────────────────────
@@ -699,7 +701,7 @@ export class RoomClient {
   }
 
   pressJump(): void {
-    this.jumpPulse = 2;
+    this.jumpPulseUntil = performance.now() + 90;
   }
 
   setMouseAttack(down: boolean): void {
@@ -714,7 +716,7 @@ export class RoomClient {
       this.joy.y = 0;
       this.buttons.atk = this.buttons.dash = this.buttons.sup = false;
       this.mouseAtk = false;
-      this.jumpPulse = 0;
+      this.jumpPulseUntil = 0;
     }
   }
 
@@ -724,7 +726,7 @@ export class RoomClient {
     this.joy.y = 0;
     this.buttons.atk = this.buttons.dash = this.buttons.sup = false;
     this.mouseAtk = false;
-    this.jumpPulse = 0;
+    this.jumpPulseUntil = 0;
   }
 
   private resolveFocus(): { overview: boolean; focusId: string | null } {
@@ -746,8 +748,8 @@ export class RoomClient {
     return !f.overview && f.focusId === this.pid;
   }
 
-  private buildInput(seq: number): InputFrame {
-    if (!this.canControl()) return zeroInput(seq);
+  /** Pure read of the current controls (used by both prediction and the 30 Hz network sampler). */
+  private readInput(now: number): InputFrame {
     let mx = 0;
     let my = 0;
     const k = this.keys;
@@ -766,35 +768,36 @@ export class RoomClient {
     const space = k.has('Space');
     const atk = k.has('KeyJ') || k.has('KeyF') || this.mouseAtk || this.buttons.atk;
     const dash = k.has('KeyK') || k.has('ShiftLeft') || k.has('ShiftRight') || this.buttons.dash || (engine === '2d' && space && !this.inputDisabled);
-    let jump = engine === '3d' && space;
-    if (engine === '3d' && this.jumpPulse > 0) {
-      jump = true;
-      this.jumpPulse--;
-    } else if (this.jumpPulse > 0) {
-      this.jumpPulse = 0;
-    }
+    const jump = engine === '3d' && (space || now < this.jumpPulseUntil);
     const sup = k.has('KeyE') || k.has('KeyL') || this.buttons.sup;
-    return { seq, mx, my, atk, jump, dash, sup };
+    return { seq: 0, mx, my, atk, jump, dash, sup };
   }
 
-  private sampleInput(): void {
+  private buildInput(seq: number, now: number): InputFrame {
+    if (!this.canControl()) return zeroInput(seq);
+    const raw = this.readInput(now);
+    raw.seq = seq;
+    return raw;
+  }
+
+  private sampleInput(now: number): void {
     const meta = this.meta;
     const sock = this.socket;
     if (!meta || !sock || !sock.connected) return;
     if (!this.pid) return;
     this.inputSeq++;
-    const frame = this.buildInput(this.inputSeq);
+    const frame = this.buildInput(this.inputSeq, now);
     if (meta.phase === 'lobby' || meta.phase === 'playing') {
       try {
         sock.emit('input', frame);
       } catch {
         /* ignore */
       }
+      const jumpEdge = frame.jump && !this.prevSentJump;
+      this.prevSentJump = frame.jump;
       if (this.canControl() && this.predInit) {
-        // only predict while the server is simulating this phase
-        this.simulatePrediction(frame);
-      } else {
-        this.prevSentJump = frame.jump;
+        this.pending.push({ seq: frame.seq, input: frame, jumpEdge });
+        if (this.pending.length > 100) this.pending.shift();
       }
     }
   }
@@ -973,7 +976,8 @@ export class RoomClient {
     const r = this.stage.getBoundingClientRect();
     this.width = Math.max(1, Math.round(r.width));
     this.height = Math.max(1, Math.round(r.height));
-    this.dpr = Math.min(2, window.devicePixelRatio || 1);
+    const coarse = (typeof window.matchMedia === 'function' && window.matchMedia('(pointer: coarse)').matches) || (navigator.maxTouchPoints || 0) > 0;
+    this.dpr = Math.min(coarse ? 1.5 : 2, window.devicePixelRatio || 1);
   }
 
   private ensureRenderer(engine: '2d' | '3d'): void {
@@ -1008,15 +1012,21 @@ export class RoomClient {
     this.elapsed += dt;
     this.simTime += dt;
 
-    // input sampling at 30 Hz
-    this.simAcc += dt;
+    const metaEarly = this.meta;
+    // continuous local prediction at display refresh rate (reconciled on every server snapshot)
+    if (metaEarly && this.map && this.canControl() && this.predInit && this.lastOwn && this.lastOwn.alive) {
+      const pdt = Math.min(0.05, dt);
+      this.simulateContinuous(now, pdt);
+    }
+    // network input frames at 30 Hz
+    this.sendAcc += dt;
     let steps = 0;
-    while (this.simAcc >= STEP && steps < 3) {
-      this.sampleInput();
-      this.simAcc -= STEP;
+    while (this.sendAcc >= STEP && steps < 3) {
+      this.sampleInput(now);
+      this.sendAcc -= STEP;
       steps++;
     }
-    if (steps >= 3) this.simAcc = 0;
+    if (steps >= 3) this.sendAcc = 0;
 
     // decay prediction error offset
     const dec = Math.exp(-dt * 11);
@@ -1265,7 +1275,7 @@ export class RoomClient {
     const hud: HudView = {
       focusId: f.focusId,
       focusName: fv ? fv.n : meta.hostName,
-      focusSkin: fv ? fv.sk : 'nova',
+      focusSkin: fv ? fv.sk : 'omar',
       focusAlive: fv ? fv.alive : true,
       focusIsLocal: !!f.focusId && f.focusId === this.pid,
       focusTeam: fv ? fv.team : -1,

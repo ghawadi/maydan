@@ -25,13 +25,19 @@ Rules:
 
 ## 2. Brand assets
 
-- **Wordmark:** lowercase `maydan.` in Space Grotesk 700, with a mint dot. Arabic wordmark: `ميدان` next to the mark.
-- **Mark:** rounded square with a mint→sky gradient and a dark line forming an “M” with a circuit-like flourish and a spark dot (also reads as an arena gate). Used in favicon, PWA icons, room codes and loading cards.
-- **App icons:** `public/favicon.svg`, `public/icons/icon-192.png`, `icon-512.png`, `apple-touch-icon.png`. Dark ink background, gradient M tile.
+- **Wordmark:** `Maydan` in Space Grotesk 700 with a small coral four-point spark at the top-right of the final “n” (`.logo-word` + `.logo-spark`). Arabic wordmark: `ميدان` next to the mark.
+- **Mark:** a 36 px rounded-square tile (`rx 12` on a 40 grid) filled with a violet → sky → mint diagonal gradient (`#7C5CFF → #4DC3FF → #2BE3A4`), carrying a midnight four-point spark (with a small light inner spark) and a coral spark dot (`#FF5D73`) at the top-right. It reads as a star/energy burst — the new Maydan mark introduced to replace the old “M” tile. Used in nav bars, auth, join, host and loading cards.
+- **App icons:** `public/favicon.svg`, `public/icons/icon-192.png`, `icon-512.png`, `apple-touch-icon.png` — the gradient spark tile, generated to match the SVG mark.
 - **Tagline:** EN “Turn any quiz into a living arena.” · AR «حوّل أي اختبار إلى ميدان حيّ.»
 - **Eyebrow pattern:** uppercase pill, 0.74 rem, 700, tracking 0.09 em, mint text on mint 10 % fill.
 
-Clear space: at least the height of the mark’s rounded corner around the logo. Do not recolor the gradient, rotate the mark, or place it on saturated photography.
+Clear space: at least the height of the mark’s rounded corner around the logo. Do not rotate the mark or place it on saturated photography.
+
+### Light & dark themes
+
+- Theme state lives in `client/src/lib/theme.tsx` (`ThemeProvider` / `useTheme`); `ThemeToggle` (sun / moon icon button, `.icon-btn.theme-toggle`) appears in the landing nav, auth corner, app top bar, host header and join nav. The choice is stored in `localStorage['maydan_theme']` and written to `html[data-theme='light'|'dark']` (plus `meta[name=theme-color]`).
+- **Dark** is the default midnight palette described below. **Light** overrides the same tokens under `html[data-theme='light']` (background `#F1F4FB`, white surfaces, ink text `#0C1336`, darkened semantic accents) and re-skins page cards, nav, sidebar, inputs, pills, tables, modals and toasts.
+- The **game room** (`.room`) and the landing **hero showcase** (`.hero-stage`) re-pin the dark tokens in light mode so the canvas, HUD glass and dark 3D/2D scenes always keep the contrast they were designed for.
 
 ---
 
@@ -155,6 +161,15 @@ Arabic typography: `html[lang="ar"]` resets letter-spacing on headings and eyebr
 ### Tables
 - Compact 9×12 px cells, 0.72 rem uppercase tracked headers on 3 % white, hairline rows, winner rows tinted amber 6 %, “my row” tinted sky 7 %, correct answers in mint.
 
+### QR invite & scanner
+- **Host lobby invite (`.lp-invite`):** a white rounded QR tile (116 px QR rendered on canvas by `qrcode`) beside a “Scan to join” label, the `host/join/CODE` URL in monospace (`dir="ltr"`), a hint and a **Copy join link** outline button with a mint “copied” state.
+- **Join scanner (`.scan-box`):** camera preview `4/3` video with four mint corner brackets; opened from the **Scan QR code** button in the Room code field header via a modal. Uses `getUserMedia({ facingMode: 'environment' })` and `jsqr` scanning throttled to ~7 fps; recognizes `/join/CODE`, `?code=CODE` or a bare 5-character code; friendly coral error strip when the camera is unavailable or the code is not a Maydan room.
+
+### Quiz editor (compact layout)
+- Sticky glass top bar (`.qz-top`) with a back link, borderless inline title with save-state pill, meta chips for subject/language/count and a `Ctrl+S` tip; actions (Import, Save, primary **Host quiz**) sit beside it.
+- Questions list (`.qz-list`) renders full-width rows: a narrow rail (number badge, ↑/↓ reorder buttons, ✕ delete), an auto-growing prompt textarea (`.qz-prompt`), and a 2×2 answer grid (`.qz-answers`) with mint correct slot and coral wrong slots. A dashed **+ Add question** row closes the list; **+3** adds three blanks at once. Completed rows get a mint start border and number badge.
+- Mobile (≤ 720 px): the top bar un-sticks, action buttons stretch, answers collapse to one column and the tip hides.
+
 ---
 
 ## 7. Motion
@@ -186,10 +201,12 @@ Rules: motion explains state (ready, captured, hit) or adds personality to showc
 
 ### RTL rules
 - Toggle `document.documentElement.dir` between `ltr` and `rtl`; never mirror the whole layout with transforms.
-- Use logical properties everywhere: `inset-inline-start/end`, `margin-inline`, `padding-inline`, `border-inline-start`.
+- Use logical properties for page layout: `inset-inline-start/end`, `margin-inline`, `padding-inline`, `border-inline-start`.
+- **Gameplay controls are physical, not mirrored.** In both LTR and RTL the virtual joystick is on the physical left (`.joy-zone { left: 6px; right: auto }`), the action cluster on the physical right (`.actions { right: 8px; left: auto; direction: ltr }`), the objective/focus cards on the top physical left (`.hud-top-left`) and answer/sound/menu on the top physical right (`.hud-top-right`). Arabic players keep the familiar left-thumb movement / right-thumb actions layout.
+- When a rule mixes logical and physical `left/right` declarations, LightningCSS generates `:lang(ar…)` fallback rules that can override the physical values. Never write `inset-inline-*` alongside explicit `left`/`right` in the same physical rule; pick one system per rule.
 - Directional glyphs (arrows →, ←) are neutralized in RTL (`scaleX(-1)` on `.btn-arrow`, `.quick-arrow`; inline `dir="ltr"` wrappers around icons inside RTL buttons when needed).
 - Centering transforms that use `translateX(-50%)` are paired with `translateX(50%)` in RTL (`.key-hint`, `.watch-tag`, `.host-bar`, `.down-banner`, `.kickoff-tag`, `.stage-score`, `.res-hint`).
-- Room code, keyboard hint keys and the code editor keep `dir="ltr"`.
+- Room code, keyboard hint keys, the code editor and action button labels keep `dir="ltr"` inside RTL gameplay.
 - Arabic strings are longer in some labels: components use ellipsis + flexible wrapping; test at 360 px width.
 
 ---
@@ -209,7 +226,7 @@ Ten shared themes drive both renderers (floor palette, pattern, wall side/top/ed
 | `wild` | Battle Royale | rich green grass, tufts | mossy block tops, leafy trees | overgrown jungle |
 | `volcano` | Floor is Lava | charcoal basalt with ember cracks | dark basalt, glowing orange cracks, obsidian shards | volcanic night |
 | `vault` | Vault Heist | navy tiles with studs | gold-trimmed dark slabs, gold crystal clusters | bank vault |
-| `foundry` | Fuse Frenzy | teal industrial plates | slate blocks with orange edges, crystal clusters | dynamite factory |
+| `foundry` | Fuse Frenzy, Overdrive | teal industrial plates | slate blocks with orange edges, crystal clusters | dynamite factory |
 | `temple` | Crown Keepers (3D) | lavender tiles | plum blocks with pale caps, pillars topped with golden orbs | cloud temple |
 | `sky` | Skyball (3D) | striped stadium turf with white markings & team-colored goal arcs | white/yellow low barriers, nets, posts | open-air stadium |
 | `race` | Sky Sprint (3D) | instanced navy tiles with cyan/magenta neon rails, no wall boxes, floating in starry void | glowing checkpoint gates, checker start line, boost chevrons | neon sky circuit |
@@ -217,7 +234,7 @@ Ten shared themes drive both renderers (floor palette, pattern, wall side/top/ed
 ### 2D renderer (`renderer2d.ts`)
 - Top-down "2.5D" blocks: offset dark shadow, wall side, gradient top, thin edge highlight, theme micro-details. Decor sits on wall tops (trees sway, holo-diamonds bob).
 - Pads: boost = cyan chevrons flowing along the pad; jump = arrow pulsing in launch direction; teleport = rotating violet dash ring + star; heal = green pulsing plus.
-- World overlays: Battle Royale storm (purple outside disc, white ring, dashed next circle, lightning dashes) and Floor is Lava (animated orange gradient outside the safe rect with ember blobs and a glowing gold border) are drawn **above** entities so lava/storm feel tangible; nameplates stay crisp above overlays.
+- World overlays: Battle Royale storm (purple outside disc, white ring, dashed next circle, lightning dashes), Floor is Lava (animated orange gradient outside the safe rect with ember blobs and a glowing gold border) and Knockback’s shrinking sky island (sunset sky/cloud-sea gradient outside `mode.island.r`, glowing white boundary ring, dashed `nextR` marker, `shrink` FX ring + shake) are drawn **above** entities so hazards feel tangible; nameplates stay crisp above overlays.
 - Camera: smooth spring toward velocity look-ahead; zoom fits ~10.6 units on portrait phones (≈ 37 px/unit) and ~22.5 units on desktop; overview fits the map with 2.6 units padding; camera shape keeps the hero from hugging map edges. Shake decays quadratically and only near the camera.
 - Nameplates (screen-space, 12 px Rubik 700): dark pill, team-colored dot + border, gold highlight for local player, BOT tag, gold star when super is full, 42 px HP bar underneath, gold coin chip for Vault Heist carriers. Focused target gets a dashed rotating ground ring in-world.
 - Floating feedback text (damage numbers, +1, +12, GOAL!, CAPTURED!, CROWN!) use 800 weight, dark outline, rise-and-fade.
@@ -227,7 +244,7 @@ Ten shared themes drive both renderers (floor palette, pattern, wall side/top/ed
 - Geometry: instanced wall blocks + lighter top caps with per-instance lightness variation; floor from a procedural 4×4-tile canvas texture repeated; decor instanced per theme (trees with snow/leaf cones, gold/violet crystal octahedra, rocks, pillars with glowing orbs, neon diamonds/bars).
 - Interaction props are readable silhouettes: boost pads (disc + ring + two chevrons), jump pads (pulsing arrow Cone), teleporters (violet disc + rotating torus), heal pads (green disc + plus); pickups bob/spin with additive glow sprites; bolts are bright spheres with glow halos by colour/kind.
 - Named 3D set-pieces: Crown Keepers gold crown with jewels & glow; Skyball giant textured ball with blob shadow, rolling by velocity, 3.5 m goal frames, net planes, colored goal arcs and stadium lines; Sky Sprint cyan/magenta rails, pillars + beam gates per checkpoint with pulsing cap orbs, checker start strip, chevron arrows and floating track tiles.
-- Camera: third-person follow at `(0, 4.9, 7.9)` offset, looking slightly ahead of the hero, FOV 58° (66° on narrow screens), smoothed with critical snap on respawn/spectator switch; overview orbits the map at 0.12 rad/s.
+- Camera: high three-quarter chase camera at roughly `(0, +6.8, +6.6)` from the focused hero with a positional lookahead from velocity, looking slightly ahead; FOV 58° (66° on narrow screens), exponentially smoothed with critical snap on respawn/spectator switch; overview orbits the map at 0.12 rad/s. The steep angle clears 2.4-unit walls and tall pillar/tree decor so heroes and their walk cycles stay readable.
 
 ### Character rendering checklist
 - Feet always sit on the blob shadow; ground ring stays at ground level during jumps.
@@ -251,8 +268,8 @@ Ten shared themes drive both renderers (floor palette, pattern, wall side/top/ed
 └────────────────────────────────────────────────────────────────────────────┘
 ```
 
-- **Top-left:** objective card (scores, alive count, raid timers, zone pips, goal bars) above the focus hero card (42 px avatar, name + team dot + “You” chip + score, HP bar, Super bar, quiz points + status chips). Maximum 43 vw on phones to protect the play field.
-- **Top-right:** Answer button (amber `?` tile + label; pulses; label hides < 480 px), sound toggle, menu. All ≥ 38 px.
+- **Top-left:** objective card (scores, alive count, raid timers, zone pips, goal bars, Knockback “Island shrinks in Ns” / “The island is shrinking!” note) above the focus hero card (42 px avatar, name + team dot + “You” chip + score, HP bar, Super bar, quiz points + status chips). Maximum 43 vw on phones to protect the play field.
+- **Top-right:** Answer button (amber `?` tile + label; pulses; label hides < 480 px), sound toggle, menu. All ≥ 38 px. Both top clusters keep their physical corners (left cluster left, buttons right) in RTL too.
 - **Top-center (host):** Director bar: overview chip + player chips (26 px avatar, name, “You”, dead marker) + prev/next arrows; scrolls horizontally with the active chip auto-centered; compact mode hides the label on phones.
 - **Bottom-left:** virtual joystick zone 158 px (base 116 px, knob 52 px, mint→sky gradient) with dynamic pointer capture; hidden on fine-pointer devices unless a touch is detected.
 - **Bottom-right:** action cluster — Attack 78 px pink gradient primary; Dash 58 px sky-tinted, Jump 48 px neutral (3D only), Super 58 px with conic meter ring and amber ready glow; desktop version is slightly smaller & translucent with key hints above each button.
@@ -287,6 +304,8 @@ Touch targets are at least 44 px; all interactive HUD nodes stop pointer propaga
 - [ ] All interactive elements keyboard reachable; visible `:focus-visible` mint ring; modals close on `Esc` and backdrop click.
 - [ ] Touch targets ≥ 38 px (primary game buttons ≥ 54 px); safe areas respected on notched phones.
 - [ ] `prefers-reduced-motion` respected; no flashing above 3 Hz (answer pulse is gentle, storm dashes drift slowly).
-- [ ] Arabic: RTL screenshots for landing, dashboard, lobby, HUD, question sheet, results; logical properties verified; numbers/latin strings render LTR inside RTL.
+- [ ] Arabic: RTL screenshots for landing, dashboard, lobby, HUD, question sheet, results; logical properties verified; numbers/latin strings render LTR inside RTL; gameplay controls keep joystick left / actions right physically.
+- [ ] Light & dark themes verified on landing, auth, dashboard, quizzes, quiz editor, host, join; game room & hero stage stay dark in light mode.
+- [ ] Lobby QR renders a scannable code; join-page scanner modal opens and handles camera-unavailable gracefully.
 - [ ] Screen sizes QA: 360×740, 390×844, 768×1024, 1280×800, 1440×900, and landscape 844×390.
 - [ ] No console errors during the full E2E journey; audio only after user gesture.

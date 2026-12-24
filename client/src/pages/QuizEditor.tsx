@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type TextareaHTMLAttributes } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { api } from '../lib/api';
 import { useI18n } from '../lib/i18n';
@@ -11,11 +11,26 @@ function blankQuestion(): Question {
   return { id: `q_${Math.random().toString(36).slice(2, 10)}`, prompt: '', answer: '', wrong: ['', '', ''] };
 }
 
+/** Textarea that grows to fit its content so question rows stay compact. */
+function AutoTextarea({ value, className, ...rest }: TextareaHTMLAttributes<HTMLTextAreaElement> & { value: string }) {
+  const ref = useRef<HTMLTextAreaElement | null>(null);
+  const fit = useCallback(() => {
+    const el = ref.current;
+    if (!el) return;
+    el.style.height = 'auto';
+    el.style.height = `${Math.max(46, el.scrollHeight)}px`;
+  }, []);
+  useLayoutEffect(() => {
+    fit();
+  }, [value, fit]);
+  return <textarea ref={ref} value={value} rows={1} className={className} onChange={(e) => { rest.onChange?.(e); }} {...rest} />;
+}
+
 export default function QuizEditor() {
   const { id } = useParams();
   const nav = useNavigate();
   const toast = useToast();
-  const { t, lang } = useI18n();
+  const { t } = useI18n();
   const [quiz, setQuiz] = useState<Quiz | null>(null);
   const [title, setTitle] = useState('');
   const [subject, setSubject] = useState('');
@@ -26,7 +41,6 @@ export default function QuizEditor() {
   const [dirty, setDirty] = useState(false);
   const [error, setError] = useState('');
   const [importOpen, setImportOpen] = useState(false);
-  const [renaming, setRenaming] = useState(false);
   const titleRef = useRef<HTMLInputElement | null>(null);
 
   const applyQuiz = (q: Quiz) => {
@@ -34,7 +48,11 @@ export default function QuizEditor() {
     setTitle(q.title);
     setSubject(q.subject || '');
     setQLang(q.language);
-    setQuestions(q.questions.length ? q.questions.map((x) => ({ ...x, wrong: [...x.wrong, '', '', ''].slice(0, Math.max(3, x.wrong.length)) })) : []);
+    setQuestions(
+      q.questions.length
+        ? q.questions.map((x) => ({ ...x, wrong: [...x.wrong, '', '', ''].slice(0, Math.max(3, x.wrong.length)) }))
+        : [blankQuestion(), blankQuestion()],
+    );
     setDirty(false);
   };
 
@@ -46,9 +64,8 @@ export default function QuizEditor() {
         if (!alive) return;
         applyQuiz(r.quiz);
         if (!r.quiz.questions.length) {
-          // start brand-new banks with three empty rows
-          setQuestions([blankQuestion(), blankQuestion(), blankQuestion()]);
-          setRenaming(r.quiz.title === 'Untitled quiz');
+          setQuestions([blankQuestion(), blankQuestion()]);
+          setTimeout(() => titleRef.current?.focus(), 80);
         }
       })
       .catch(() => {
@@ -63,10 +80,6 @@ export default function QuizEditor() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id]);
 
-  useEffect(() => {
-    if (renaming && titleRef.current) titleRef.current.focus();
-  }, [renaming]);
-
   const validQuestions = useCallback(
     () =>
       questions
@@ -75,12 +88,12 @@ export default function QuizEditor() {
     [questions],
   );
 
-  const save = useCallback(async () => {
-    if (!quiz || saving) return;
+  const save = useCallback(async (): Promise<boolean> => {
+    if (!quiz || saving) return false;
     const cleaned = validQuestions();
     if (cleaned.length === 0) {
       toast.push(t('quiz.needOne'), 'err');
-      return;
+      return false;
     }
     setSaving(true);
     setError('');
@@ -97,8 +110,10 @@ export default function QuizEditor() {
       applyQuiz(r.quiz);
       toast.push(t('quiz.savedToast'), 'ok');
       sfx.play('ui');
+      return true;
     } catch {
       toast.push(t('common.error'), 'err');
+      return false;
     } finally {
       setSaving(false);
     }
@@ -117,32 +132,26 @@ export default function QuizEditor() {
   }, [save]);
 
   const mark = () => setDirty(true);
-
   const updateQ = (idx: number, patch: Partial<Question>) => {
     setQuestions((prev) => prev.map((q, i) => (i === idx ? { ...q, ...patch } : q)));
     mark();
   };
-
   const updateWrong = (idx: number, wIdx: number, val: string) => {
     setQuestions((prev) => prev.map((q, i) => (i === idx ? { ...q, wrong: q.wrong.map((w, j) => (j === wIdx ? val : w)) } : q)));
     mark();
   };
-
   const addQuestion = () => {
     setQuestions((prev) => [...prev, blankQuestion()]);
     mark();
   };
-
   const addBulk = () => {
     setQuestions((prev) => [...prev, blankQuestion(), blankQuestion(), blankQuestion()]);
     mark();
   };
-
   const removeQ = (idx: number) => {
     setQuestions((prev) => prev.filter((_, i) => i !== idx));
     mark();
   };
-
   const moveQ = (idx: number, dir: -1 | 1) => {
     const j = idx + dir;
     if (j < 0 || j >= questions.length) return;
@@ -154,130 +163,150 @@ export default function QuizEditor() {
     mark();
   };
 
+  const hostNow = async () => {
+    if (!quiz) return;
+    if (dirty && validQuestions().length > 0) await save();
+    sessionStorage.setItem('maydan_host_quiz', quiz.id);
+    nav('/host', { state: { quizId: quiz.id } });
+  };
+
   const validCount = validQuestions().length;
+  const completeCount = questions.filter((q) => q.prompt.trim() && q.answer.trim()).length;
 
   if (loading) return <div className="panel-loader"><Spinner size={26} /></div>;
-  if (!quiz) return <div className="card empty-block"><p>{error || t('common.error')}</p><Link to="/app/quizzes" className="btn btn-outline">{t('quiz.backToList')}</Link></div>;
+  if (!quiz) {
+    return (
+      <div className="card empty-block">
+        <p>{error || t('common.error')}</p>
+        <Link to="/app/quizzes" className="btn btn-outline">{t('quiz.backToList')}</Link>
+      </div>
+    );
+  }
 
   return (
-    <div className="page-stack quiz-editor">
-      <div className="editor-top">
-        <Link to="/app/quizzes" className="text-link small">
-          ← {t('quiz.backToList')}
-        </Link>
-        <div className="editor-top-actions">
-          <span className={`save-state ${dirty ? 'dirty' : ''}`}>{saving ? t('common.saving') : dirty ? '●' : t('common.saved')}</span>
-          <button className="btn btn-outline" onClick={() => setImportOpen(true)}>
-            ⬆ {t('quiz.import')}
-          </button>
-          <button className="btn btn-primary" onClick={save} disabled={saving}>
-            {saving ? <Spinner size={16} /> : null} {t('common.save')}
-          </button>
-        </div>
-      </div>
-
-      <div className="card editor-head">
-        <input
-          ref={titleRef}
-          className="title-input"
-          value={title}
-          placeholder={t('quiz.titlePlaceholder')}
-          onFocus={() => setRenaming(true)}
-          onBlur={() => setRenaming(title.trim().length > 0)}
-          onChange={(e) => {
-            setTitle(e.target.value);
-            mark();
-          }}
-        />
-        <div className="editor-meta-row">
-          <label className="field inline">
-            <span>{t('quiz.subjectPlaceholder').split(' (')[0]}</span>
+    <div className="qz-page">
+      <div className="qz-top">
+        <div className="qz-head">
+          <Link to="/app/quizzes" className="qz-back">
+            ← {t('quiz.backToList')}
+          </Link>
+          <div className="qz-title-row">
             <input
-              value={subject}
-              placeholder={t('quiz.subjectPlaceholder')}
+              ref={titleRef}
+              className="qz-title"
+              value={title}
+              placeholder={t('quiz.titlePlaceholder')}
               onChange={(e) => {
-                setSubject(e.target.value);
+                setTitle(e.target.value);
                 mark();
               }}
             />
-          </label>
-          <label className="field inline">
-            <span>{t('common.language')}</span>
-            <select
-              value={qLang}
-              onChange={(e) => {
-                setQLang(e.target.value as Lang);
-                mark();
-              }}
-            >
-              <option value="en">{t('quiz.langEn')}</option>
-              <option value="ar">{t('quiz.langAr')}</option>
-            </select>
-          </label>
-          <div className="editor-stats">
+            <span className={`save-state ${dirty ? 'dirty' : ''}`}>{saving ? t('common.saving') : dirty ? '●' : t('common.saved')}</span>
+          </div>
+          <div className="qz-meta">
+            <label className="qz-chip">
+              <span>{t('quiz.subjectPlaceholder').split(' (')[0]}</span>
+              <input
+                value={subject}
+                placeholder={t('quiz.subjectPlaceholder')}
+                onChange={(e) => {
+                  setSubject(e.target.value);
+                  mark();
+                }}
+              />
+            </label>
+            <label className="qz-chip">
+              <span>{t('common.language')}</span>
+              <select
+                value={qLang}
+                onChange={(e) => {
+                  setQLang(e.target.value as Lang);
+                  mark();
+                }}
+              >
+                <option value="en">{t('quiz.langEn')}</option>
+                <option value="ar">{t('quiz.langAr')}</option>
+              </select>
+            </label>
             <span className="pill pill-mint">{t('quiz.count', { n: validCount })}</span>
-            <span className="muted small">/ {questions.length}</span>
+            <span className="qz-tip">{t('quiz.quickTip')}</span>
           </div>
         </div>
+        <div className="qz-actions">
+          <button className="btn btn-outline btn-sm" onClick={() => setImportOpen(true)}>
+            ⬆ {t('quiz.import')}
+          </button>
+          <button className="btn btn-outline btn-sm" onClick={() => void save()} disabled={saving}>
+            {saving ? <Spinner size={15} /> : null} {t('common.save')}
+          </button>
+          <button className="btn btn-primary btn-sm qz-host-btn" onClick={() => void hostNow()}>
+            ▶ {t('quiz.host')}
+          </button>
+        </div>
       </div>
 
-      <div className="q-list" dir={qLang === 'ar' ? 'rtl' : 'ltr'}>
-        {questions.map((q, idx) => (
-          <article key={q.id} className={`card q-card ${q.prompt.trim() && q.answer.trim() ? 'complete' : ''}`}>
-            <div className="q-card-head">
-              <span className="q-num">{t('quiz.qIndex', { n: idx + 1 })}</span>
-              <div className="q-tools">
-                <button className="icon-btn sm" onClick={() => moveQ(idx, -1)} disabled={idx === 0} title={t('quiz.moveUp')} aria-label={t('quiz.moveUp')}>
-                  ↑
-                </button>
-                <button className="icon-btn sm" onClick={() => moveQ(idx, 1)} disabled={idx === questions.length - 1} title={t('quiz.moveDown')} aria-label={t('quiz.moveDown')}>
-                  ↓
-                </button>
-                <button className="icon-btn sm danger" onClick={() => removeQ(idx)} title={t('quiz.remove')} aria-label={t('quiz.remove')}>
-                  ✕
-                </button>
+      <div className="qz-bar">
+        <div className="qz-bar-title">
+          <h2>{t('quiz.questionsHead')}</h2>
+          <span className="muted small">{completeCount} / {questions.length}</span>
+        </div>
+        <div className="qz-bar-actions">
+          <button className="btn btn-outline btn-sm" onClick={addBulk}>
+            +3 {t('quiz.addBulk')}
+          </button>
+          <button className="btn btn-primary btn-sm" onClick={addQuestion}>
+            + {t('quiz.addQuestion')}
+          </button>
+        </div>
+      </div>
+
+      <div className="qz-list" dir={qLang === 'ar' ? 'rtl' : 'ltr'}>
+        {questions.length === 0 && (
+          <div className="qz-empty card">
+            <p className="muted">{t('quiz.needOne')}</p>
+            <button className="btn btn-primary btn-sm" onClick={addQuestion}>+ {t('quiz.addQuestion')}</button>
+          </div>
+        )}
+        {questions.map((q, idx) => {
+          const done = q.prompt.trim().length > 0 && q.answer.trim().length > 0;
+          return (
+            <article key={q.id} className={`qz-row card ${done ? 'done' : ''}`}>
+              <div className="qz-rail">
+                <span className="qz-num">{idx + 1}</span>
+                <div className="qz-move">
+                  <button className="qz-icon" onClick={() => moveQ(idx, -1)} disabled={idx === 0} title={t('quiz.moveUp')} aria-label={t('quiz.moveUp')}>↑</button>
+                  <button className="qz-icon" onClick={() => moveQ(idx, 1)} disabled={idx === questions.length - 1} title={t('quiz.moveDown')} aria-label={t('quiz.moveDown')}>↓</button>
+                </div>
+                <button className="qz-icon qz-del" onClick={() => removeQ(idx)} title={t('quiz.remove')} aria-label={t('quiz.remove')}>✕</button>
               </div>
-            </div>
-            <textarea
-              rows={2}
-              className="q-prompt-input"
-              value={q.prompt}
-              placeholder={t('quiz.questionPlaceholder')}
-              onChange={(e) => updateQ(idx, { prompt: e.target.value })}
-            />
-            <div className="ans-grid">
-              <label className="ans-field correct">
-                <span className="ans-tag">✓ {t('quiz.correctTag')}</span>
-                <input value={q.answer} placeholder={t('quiz.correctPlaceholder')} onChange={(e) => updateQ(idx, { answer: e.target.value })} />
-              </label>
-              {[0, 1, 2].map((w) => (
-                <label key={w} className="ans-field wrong">
-                  <span className="ans-tag">✕ {t('quiz.wrongTag')}</span>
-                  <input value={q.wrong[w] || ''} placeholder={t('quiz.wrongPlaceholder', { n: w + 1 })} onChange={(e) => updateWrong(idx, w, e.target.value)} />
-                </label>
-              ))}
-            </div>
-          </article>
-        ))}
-      </div>
-
-      <div className="q-add-row">
-        <button className="btn btn-primary" onClick={addQuestion}>
-          + {t('quiz.addQuestion')}
-        </button>
-        <button className="btn btn-outline" onClick={addBulk}>
-          +3 {t('quiz.addBulk')}
-        </button>
-        <span className="muted small">{t('quiz.importHint')}</span>
-      </div>
-
-      <div className="editor-bottom">
-        <button className="btn btn-primary btn-lg" onClick={save} disabled={saving}>
-          {saving ? <Spinner size={16} /> : null} {t('common.save')}
-        </button>
-        <Link to="/host" className="btn btn-outline btn-lg" onClick={(e) => { if (dirty) { e.preventDefault(); void save().then(() => nav('/host')); } }}>
-          {t('nav.host')} →
-        </Link>
+              <div className="qz-fields">
+                <AutoTextarea
+                  className="qz-prompt"
+                  value={q.prompt}
+                  placeholder={t('quiz.questionPlaceholder')}
+                  onChange={(e) => updateQ(idx, { prompt: e.target.value })}
+                />
+                <div className="qz-answers">
+                  <label className="qz-ans correct">
+                    <span className="qz-ans-tag">✓ {t('quiz.correctTag')}</span>
+                    <input value={q.answer} placeholder={t('quiz.correctPlaceholder')} onChange={(e) => updateQ(idx, { answer: e.target.value })} />
+                  </label>
+                  {[0, 1, 2].map((w) => (
+                    <label key={w} className="qz-ans wrong">
+                      <span className="qz-ans-tag">✕ {w + 1}</span>
+                      <input value={q.wrong[w] || ''} placeholder={t('quiz.wrongPlaceholder', { n: w + 1 })} onChange={(e) => updateWrong(idx, w, e.target.value)} />
+                    </label>
+                  ))}
+                </div>
+              </div>
+            </article>
+          );
+        })}
+        {questions.length > 0 && (
+          <button className="qz-add-row" onClick={addQuestion}>
+            + {t('quiz.addQuestion')}
+          </button>
+        )}
       </div>
 
       <ImportModal
@@ -290,7 +319,6 @@ export default function QuizEditor() {
           toast.push(t('quiz.importDone', { n: updated.questions.length }), 'ok');
         }}
       />
-      <p className="sr-only">{lang}</p>
     </div>
   );
 }

@@ -4,7 +4,8 @@ import { api } from '../lib/api';
 import { useI18n } from '../lib/i18n';
 import { SKINS, getSkin } from '../../../shared/characters';
 import type { Lang } from '../../../shared/types';
-import { CharacterAvatar, GameIcon, Logo, Spinner } from '../components/ui';
+import { CharacterAvatar, GameIcon, Logo, Spinner, ThemeToggle } from '../components/ui';
+import { QrScanner } from '../components/Qr';
 import { cx, playerKeyFor, recallPlayer, rememberPlayer } from '../lib/utils';
 import { sfx } from '../lib/sfx';
 
@@ -32,6 +33,7 @@ export default function Join() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [touched, setTouched] = useState(false);
+  const [scanOpen, setScanOpen] = useState(false);
 
   const normCode = useMemo(() => code.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 5), [code]);
 
@@ -118,6 +120,7 @@ export default function Join() {
           <Logo />
         </Link>
         <div className="row gap-sm">
+          <ThemeToggle />
           <button className="lang-btn" onClick={toggleLang}>
             {lang === 'en' ? 'العربية' : 'English'}
           </button>
@@ -133,8 +136,16 @@ export default function Join() {
           <p className="muted">{t('join.sub')}</p>
 
           <form onSubmit={submit} className="stack-lg">
-            <label className="field">
-              <span>{t('join.code')}</span>
+            <div className="field">
+              <div className="field-head">
+                <span>{t('join.code')}</span>
+                <button type="button" className="btn btn-outline btn-xs scan-btn" onClick={() => setScanOpen(true)}>
+                  <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M3 12h18" />
+                  </svg>
+                  {t('join.scanBtn')}
+                </button>
+              </div>
               <input
                 className="code-input"
                 value={code}
@@ -150,7 +161,7 @@ export default function Join() {
                 dir="ltr"
                 onBlur={() => normCode.length === 5 && undefined}
               />
-            </label>
+            </div>
 
             {normCode.length === 5 && (
               <div className="room-info-card">
@@ -224,6 +235,16 @@ export default function Join() {
           </form>
         </div>
       </main>
+      <QrScanner
+        open={scanOpen}
+        onClose={() => setScanOpen(false)}
+        onCode={(c) => {
+          setScanOpen(false);
+          setCode(c);
+          setError('');
+          sfx.play('join');
+        }}
+      />
     </div>
   );
 }

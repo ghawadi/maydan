@@ -125,7 +125,7 @@ async function main() {
   await p1.waitForTimeout(800);
   await shot(p1, '10-join-mobile');
   await p1.locator('.skin-pick').nth(1).click();
-  await p1.locator('input[placeholder]').nth(1).fill('Layla');
+  await p1.locator('input[placeholder]').nth(1).fill('Faisal');
   await p1.locator('form .btn-primary').click();
   await p1.waitForURL(/\/room\//, { timeout: 10000 });
   await p1.waitForSelector('.lobby-player-card', { timeout: 10000 });

@@ -89,7 +89,7 @@ async function runGame(cookie: string, quizId: string, gameId: string, label: st
   for (let i = 0; i < 2; i++) {
     const sock = await connect(cookie);
     const key = `sim_${code}_${i}`;
-    const w = await emitAck(sock, 'player:join', { code, name: `Tester${i + 1}`, skin: i === 0 ? 'nova' : 'layla', key });
+    const w = await emitAck(sock, 'player:join', { code, name: `Tester${i + 1}`, skin: i === 0 ? 'salem' : 'rashid', key });
     if (!w?.ok) {
       errors.push(`player join failed ${JSON.stringify(w)}`);
       continue;

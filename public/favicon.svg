@@ -1,13 +1,13 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40">
   <defs>
     <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#2BE3A4"/>
-      <stop offset="1" stop-color="#4DC3FF"/>
+      <stop offset="0" stop-color="#7C5CFF"/>
+      <stop offset="0.52" stop-color="#4DC3FF"/>
+      <stop offset="1" stop-color="#2BE3A4"/>
     </linearGradient>
   </defs>
-  <rect x="1" y="1" width="38" height="38" rx="11" fill="#0B1024"/>
-  <rect x="1" y="1" width="38" height="38" rx="11" fill="none" stroke="url(#g)" stroke-width="2"/>
-  <rect x="5" y="5" width="30" height="30" rx="8" fill="url(#g)"/>
-  <path d="M11 27V13.5l6 8 3-8 3 8 6-8V27" fill="none" stroke="#07131F" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
-  <circle cx="30" cy="10.5" r="2.4" fill="#07131F"/>
+  <rect x="2" y="2" width="36" height="36" rx="12" fill="url(#g)"/>
+  <path d="M20 6.6c1.5 6.6 5.2 10.3 12.2 13.4C25.2 23.1 21.5 26.8 20 33.4 18.5 26.8 14.8 23.1 7.8 20 14.8 16.9 18.5 13.2 20 6.6Z" fill="#071226"/>
+  <path d="M20 15.4c.5 2.3 1.9 3.7 4.4 4.6-2.5.9-3.9 2.3-4.4 4.6-.5-2.3-1.9-3.7-4.4-4.6 2.5-.9 3.9-2.3 4.4-4.6Z" fill="#F4F7FF" opacity=".92"/>
+  <circle cx="30.4" cy="10.4" r="2.2" fill="#FF5D73"/>
 </svg>

@@ -1076,7 +1076,7 @@ export class Renderer3D implements Renderer {
       a.speed = 0;
     } else {
       a.speed = moved / Math.max(0.001, dt);
-      a.phase += moved * 2.2;
+      a.phase += moved * 2.6;
     }
     a.lastX = p.x;
     a.lastY = p.y;
@@ -1090,7 +1090,7 @@ export class Renderer3D implements Renderer {
 
   private syncCharacters(frame: RFFrame, dt: number): void {
     const seen = new Set<string>();
-    const maxSpeed = 5.0;
+    const maxSpeed = 4.4;
     for (const p of frame.players) {
       seen.add(p.id);
       const teamHex = frame.teamsOn && (p.team === 0 || p.team === 1) ? TEAM[p.team] : p.isBot ? '#9AA3C7' : '#F4F6FF';
@@ -1100,7 +1100,7 @@ export class Renderer3D implements Renderer {
         this.chars.set(p.id, c);
         this.scene.add(c.root);
       }
-      const a = this.getAnim(p, dt);
+      const a = this.anims.get(p.id) || this.getAnim(p, dt);
       c.update(
         { skinId: p.skin, name: p.name, teamHex },
         {
@@ -1514,7 +1514,7 @@ export class Renderer3D implements Renderer {
       this.W = Math.max(1, frame.width);
       this.H = Math.max(1, frame.height);
       this.dpr = frame.dpr;
-      this.renderer.setPixelRatio(Math.min(frame.dpr, 1.75));
+      this.renderer.setPixelRatio(Math.min(frame.dpr, 1.5));
       this.renderer.setSize(this.W, this.H, false);
       this.camera.aspect = this.W / this.H;
       this.camera.fov = this.W / this.H < 0.85 ? 66 : 58;
@@ -1542,7 +1542,7 @@ export class Renderer3D implements Renderer {
     }
     const map = this.map;
 
-    // animation states first so flashes apply
+    // animation states once per frame (never re-sample after positions were stored)
     for (const p of frame.players) this.getAnim(p, dt);
     this.processEvents(frame);
 
@@ -1581,25 +1581,27 @@ export class Renderer3D implements Renderer {
       desiredLook.set(cx, 0, cz);
     } else {
       const f = frame.follow;
-      const fx = f.x + Math.max(-1.5, Math.min(1.5, f.vx * 0.18));
-      const fz = f.y + Math.max(-1.5, Math.min(1.5, f.vy * 0.18));
-      const fzUp = Math.max(0, f.z || 0);
-      desiredPos.set(fx, fzUp + 4.9, fz + 7.9);
-      desiredLook.set(fx, fzUp + 1.25, fz - 1.45);
+      // slight velocity lookahead keeps the hero away from the screen edges
+      const fx = f.x + Math.max(-1.2, Math.min(1.2, f.vx * 0.16));
+      const fz = f.y + Math.max(-1.2, Math.min(1.2, f.vy * 0.16));
+      const fzUp = Math.max(0, f.z || 0) * 0.55;
+      // high three-quarter chase camera that clears 2.4-unit walls and tall decor
+      desiredPos.set(fx, fzUp + 6.8, fz + 6.6);
+      desiredLook.set(fx, fzUp + 0.85, fz - 0.8);
     }
     if (!this.camInit) {
       this.camPos.copy(desiredPos);
       this.camLook.copy(desiredLook);
       this.camInit = true;
     } else {
-      const k = 1 - Math.exp(-dt * (frame.overview ? 3.5 : 8));
+      const k = 1 - Math.exp(-dt * (frame.overview ? 3.5 : 11));
       // snap when the followed player changes drastically (respawn / spectator switch)
       if (this.camPos.distanceTo(desiredPos) > 26) {
         this.camPos.copy(desiredPos);
         this.camLook.copy(desiredLook);
       } else {
         this.camPos.lerp(desiredPos, k);
-        this.camLook.lerp(desiredLook, 1 - Math.exp(-dt * 10));
+        this.camLook.lerp(desiredLook, 1 - Math.exp(-dt * 14));
       }
     }
     this.shake = Math.max(0, this.shake - dt * 3.0);

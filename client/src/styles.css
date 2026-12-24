@@ -593,20 +593,28 @@ html[dir='rtl'] .field select {
   gap: 9px;
 }
 .logo-mark {
-  width: 34px;
-  height: 34px;
+  width: 36px;
+  height: 36px;
   flex-shrink: 0;
-  filter: drop-shadow(0 4px 12px rgba(43, 227, 164, 0.35));
+  filter: drop-shadow(0 5px 14px rgba(77, 140, 255, 0.4));
 }
 .logo-word {
+  display: inline-flex;
+  align-items: flex-start;
+  gap: 3px;
   font-family: var(--font-display);
   font-weight: 700;
-  font-size: 1.4rem;
-  letter-spacing: -0.03em;
+  font-size: 1.38rem;
+  letter-spacing: -0.04em;
   color: var(--text);
+  line-height: 1.1;
 }
-.logo-dot {
-  color: var(--mint);
+.logo-spark {
+  width: 11px;
+  height: 11px;
+  margin-top: 1px;
+  color: var(--coral);
+  flex-shrink: 0;
 }
 .brand-link {
   display: inline-flex;
@@ -1415,7 +1423,7 @@ html[dir='rtl'] .auth-back {
 }
 .skin-grid {
   display: grid;
-  grid-template-columns: repeat(6, 1fr);
+  grid-template-columns: repeat(5, 1fr);
   gap: 8px;
 }
 .skin-pick {
@@ -1967,6 +1975,11 @@ html[dir='rtl'] .quick-arrow {
   flex: 1;
   border-radius: 0;
   min-height: 40px;
+  padding-inline: 8px;
+  font-size: 0.8rem;
+}
+.quiz-actions .btn-primary {
+  flex: 1.25;
 }
 
 /* quiz editor */
@@ -3383,7 +3396,8 @@ html[dir='rtl'] .kickoff-tag {
 .hud-top-left {
   position: absolute;
   top: calc(10px + env(safe-area-inset-top));
-  inset-inline-start: 10px;
+  left: 10px;
+  right: auto;
   display: flex;
   flex-direction: column;
   gap: 7px;
@@ -3782,7 +3796,9 @@ html[dir='rtl'] .kickoff-tag {
 .hud-top-right {
   position: absolute;
   top: calc(10px + env(safe-area-inset-top));
-  inset-inline-end: 10px;
+  right: 10px;
+  left: auto;
+  direction: ltr;
   display: flex;
   align-items: center;
   gap: 6px;
@@ -4072,7 +4088,8 @@ html[lang='ar'] .hb-label {
 .joy-zone {
   position: absolute;
   bottom: calc(8px + env(safe-area-inset-bottom));
-  inset-inline-start: 6px;
+  left: 6px;
+  right: auto;
   width: 158px;
   height: 158px;
   display: flex;
@@ -4106,7 +4123,9 @@ html[lang='ar'] .hb-label {
 .actions {
   position: absolute;
   bottom: calc(12px + env(safe-area-inset-bottom));
-  inset-inline-end: 8px;
+  right: 8px;
+  left: auto;
+  direction: ltr;
   display: flex;
   align-items: flex-end;
   gap: 8px;
@@ -4877,21 +4896,21 @@ html[lang='ar'] .q-prompt {
     transform-origin: top left;
   }
   html[dir='rtl'] .hud-top-left {
-    transform-origin: top right;
+    transform-origin: top left;
   }
   .actions {
     transform: scale(0.84);
     transform-origin: bottom right;
   }
   html[dir='rtl'] .actions {
-    transform-origin: bottom left;
+    transform-origin: bottom right;
   }
   .joy-zone {
     transform: scale(0.82);
     transform-origin: bottom left;
   }
   html[dir='rtl'] .joy-zone {
-    transform-origin: bottom right;
+    transform-origin: bottom left;
   }
   .host-bar {
     top: calc(8px + env(safe-area-inset-top));
@@ -5022,4 +5041,815 @@ html[lang='ar'] .q-prompt {
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   Quiz editor (compact layout), QR invite / scanner, theme toggle
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+.auth-top {
+  position: absolute;
+  top: 20px;
+  inset-inline: 24px;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  max-width: 1200px;
+  margin-inline: auto;
+}
+.auth-top .auth-brand {
+  margin-bottom: 0;
+}
+
+.qz-page {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.qz-top {
+  position: sticky;
+  top: 66px;
+  z-index: 30;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 12px 16px;
+  border-radius: 20px;
+  background: color-mix(in srgb, var(--bg) 88%, transparent);
+  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
+  border: 1px solid var(--line);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.16);
+  flex-wrap: wrap;
+}
+.qz-head {
+  flex: 1;
+  min-width: 220px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.qz-back {
+  font-size: 0.78rem;
+  color: var(--muted);
+  width: fit-content;
+}
+.qz-back:hover {
+  color: var(--text);
+}
+.qz-title-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.qz-title {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: clamp(1.2rem, 2.4vw, 1.6rem);
+  background: transparent;
+  border: none;
+  border-bottom: 1px dashed transparent;
+  padding: 1px 0 3px;
+  width: 100%;
+  min-width: 0;
+  outline: none;
+  color: var(--text);
+  border-radius: 0;
+  box-shadow: none !important;
+}
+.qz-title:hover {
+  border-bottom-color: var(--line-2);
+}
+.qz-title:focus {
+  border-bottom-color: var(--mint);
+}
+.qz-meta {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+.qz-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 11px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--line);
+  font-size: 0.76rem;
+  color: var(--muted);
+}
+.qz-chip input,
+.qz-chip select {
+  background: transparent;
+  border: none;
+  outline: none;
+  color: var(--text);
+  font-weight: 600;
+  font-size: 0.8rem;
+  min-width: 54px;
+  width: 108px;
+  padding: 0;
+}
+.qz-chip select option {
+  color: #0c1336;
+}
+.qz-tip {
+  font-size: 0.72rem;
+  color: var(--muted-2);
+  margin-inline-start: 3px;
+}
+.qz-actions {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+  padding-top: 2px;
+}
+.qz-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 0 4px;
+}
+.qz-bar-title {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+.qz-bar-title h2 {
+  font-size: 1rem;
+  font-weight: 700;
+}
+.qz-bar-actions {
+  display: flex;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+.qz-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.qz-row {
+  display: flex;
+  gap: 10px;
+  padding: 11px 13px 12px;
+  border-radius: 16px;
+  border-inline-start: 3px solid transparent;
+}
+.qz-row.done {
+  border-inline-start-color: var(--mint);
+}
+.qz-rail {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  width: 30px;
+  flex-shrink: 0;
+}
+.qz-num {
+  width: 28px;
+  height: 28px;
+  border-radius: 9px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(255, 255, 255, 0.07);
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 0.82rem;
+  color: var(--text);
+}
+.qz-row.done .qz-num {
+  background: rgba(43, 227, 164, 0.16);
+  color: var(--mint);
+}
+.qz-move {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.qz-icon {
+  width: 24px;
+  height: 22px;
+  border-radius: 7px;
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--muted);
+  font-size: 0.72rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  padding: 0;
+}
+.qz-icon:hover:not(:disabled) {
+  color: var(--text);
+  background: rgba(255, 255, 255, 0.07);
+}
+.qz-icon:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+.qz-del:hover:not(:disabled) {
+  color: #ffb0ba !important;
+  border-color: rgba(255, 93, 115, 0.45) !important;
+  background: rgba(255, 93, 115, 0.1) !important;
+}
+.qz-fields {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.qz-prompt {
+  width: 100%;
+  min-height: 46px;
+  resize: none;
+  overflow: hidden;
+  background: rgba(6, 9, 22, 0.5);
+  border: 1px solid var(--line-2);
+  border-radius: 11px;
+  padding: 10px 12px;
+  color: var(--text);
+  font-size: 0.98rem;
+  font-weight: 600;
+  line-height: 1.5;
+  outline: none;
+}
+.qz-prompt:focus {
+  border-color: rgba(43, 227, 164, 0.65);
+  box-shadow: 0 0 0 3px rgba(43, 227, 164, 0.13);
+}
+.qz-answers {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 7px;
+}
+.qz-ans {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 3px 10px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--line);
+  min-width: 0;
+}
+.qz-ans.correct {
+  border-color: rgba(43, 227, 164, 0.4);
+  background: rgba(43, 227, 164, 0.055);
+}
+.qz-ans.wrong {
+  border-color: rgba(255, 93, 115, 0.24);
+}
+.qz-ans-tag {
+  font-size: 0.66rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.qz-ans.correct .qz-ans-tag {
+  color: var(--mint);
+}
+.qz-ans.wrong .qz-ans-tag {
+  color: #ff8e9d;
+}
+.qz-ans input {
+  flex: 1;
+  min-width: 0;
+  background: transparent;
+  border: none;
+  outline: none;
+  padding: 8px 0;
+  font-size: 0.88rem;
+  color: var(--text);
+}
+.qz-ans input::placeholder {
+  color: var(--muted-2);
+}
+.qz-add-row {
+  width: 100%;
+  padding: 11px;
+  border-radius: 14px;
+  border: 1.5px dashed var(--line-2);
+  background: transparent;
+  color: var(--muted);
+  font-weight: 700;
+  font-size: 0.86rem;
+  cursor: pointer;
+  transition: border-color 0.15s, color 0.15s, background 0.15s;
+}
+.qz-add-row:hover {
+  border-color: var(--mint);
+  color: var(--mint);
+  background: rgba(43, 227, 164, 0.05);
+}
+.qz-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  text-align: center;
+  padding: 26px;
+}
+@media (max-width: 720px) {
+  .qz-top {
+    position: static;
+    padding: 12px;
+  }
+  .qz-actions {
+    width: 100%;
+  }
+  .qz-actions .btn {
+    flex: 1;
+  }
+  .qz-answers {
+    grid-template-columns: 1fr;
+  }
+  .qz-row {
+    padding: 10px;
+    gap: 8px;
+  }
+  .qz-rail {
+    width: 26px;
+  }
+  .qz-tip {
+    display: none;
+  }
+  .auth-top {
+    inset-inline: 14px;
+    top: 14px;
+  }
+}
+
+/* ─── QR invite & scanner ─────────────────────────────────────────────── */
+.lp-invite {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  padding: 9px 10px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--line);
+}
+.lp-qr {
+  background: #ffffff;
+  padding: 5px;
+  border-radius: 12px;
+  line-height: 0;
+  flex-shrink: 0;
+}
+.qr-canvas {
+  display: block;
+  border-radius: 8px;
+}
+.lp-invite-info {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  align-items: flex-start;
+}
+.lp-invite-info .lp-label {
+  margin: 0;
+}
+.lp-url {
+  font-family: ui-monospace, 'Cascadia Code', Consolas, monospace;
+  font-size: 0.7rem;
+  color: #dde6ff;
+  word-break: break-all;
+  direction: ltr;
+  text-align: left;
+}
+.field-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.field-head > span {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+.scan-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.scan-box {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  max-height: 52vh;
+  background: #05070f;
+  border-radius: 16px;
+  overflow: hidden;
+  border: 1px solid var(--line-2);
+}
+.scan-video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.scan-frame {
+  position: absolute;
+  inset: 16%;
+  border-radius: 16px;
+  pointer-events: none;
+}
+.scan-frame i {
+  position: absolute;
+  width: 26px;
+  height: 26px;
+  border: 3px solid #2be3a4;
+}
+.scan-frame i:nth-child(1) {
+  top: 0;
+  left: 0;
+  border-right: none;
+  border-bottom: none;
+  border-top-left-radius: 10px;
+}
+.scan-frame i:nth-child(2) {
+  top: 0;
+  right: 0;
+  border-left: none;
+  border-bottom: none;
+  border-top-right-radius: 10px;
+}
+.scan-frame i:nth-child(3) {
+  bottom: 0;
+  left: 0;
+  border-right: none;
+  border-top: none;
+  border-bottom-left-radius: 10px;
+}
+.scan-frame i:nth-child(4) {
+  bottom: 0;
+  right: 0;
+  border-left: none;
+  border-top: none;
+  border-bottom-right-radius: 10px;
+}
+.theme-toggle {
+  flex-shrink: 0;
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   Light theme
+   All overrides are scoped to website containers so the game room HUD and the
+   dark hero showcase keep their midnight look.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+html[data-theme='light'] {
+  color-scheme: light;
+  --bg: #f1f4fb;
+  --bg-2: #e7edf9;
+  --surface: #ffffff;
+  --surface-2: #eef3fc;
+  --surface-3: #e2e9f6;
+  --panel: rgba(255, 255, 255, 0.92);
+  --line: rgba(16, 28, 68, 0.11);
+  --line-2: rgba(16, 28, 68, 0.19);
+  --text: #0c1336;
+  --muted: #566288;
+  --muted-2: #7c87a8;
+  --mint: #0b9a70;
+  --sky: #0e7bd2;
+  --coral: #d63552;
+  --amber: #9d6400;
+  --violet: #5a4cdf;
+  --pink: #bd34a9;
+  --orange: #d15a20;
+  --shadow: 0 18px 50px rgba(25, 42, 92, 0.14);
+}
+html[data-theme='light'] body {
+  background: radial-gradient(1100px 650px at 85% -10%, rgba(77, 195, 255, 0.2), transparent 60%),
+    radial-gradient(900px 560px at -10% 18%, rgba(43, 227, 164, 0.16), transparent 55%), var(--bg);
+  color: var(--text);
+}
+/* keep the game room + landing hero showcase dark */
+html[data-theme='light'] .room,
+html[data-theme='light'] .hero-stage {
+  --text: #f4f6ff;
+  --muted: #9aa3c7;
+  --muted-2: #7580a8;
+  --line: rgba(255, 255, 255, 0.08);
+  --line-2: rgba(255, 255, 255, 0.15);
+  --surface: #10162f;
+  --surface-2: #151c3b;
+  --surface-3: #1c2550;
+  --mint: #2be3a4;
+  --sky: #4dc3ff;
+  --coral: #ff5d73;
+  --amber: #ffc857;
+  --violet: #8b7cff;
+  --pink: #ff4fd8;
+  --orange: #ff7a3d;
+  color: var(--text);
+}
+
+/* nav & shell */
+html[data-theme='light'] .landing-nav,
+html[data-theme='light'] .topbar {
+  background: rgba(244, 247, 253, 0.86);
+  border-color: var(--line);
+}
+html[data-theme='light'] .side {
+  background: linear-gradient(180deg, #ffffff, #eef3fb);
+}
+html[data-theme='light'] .side-avatar {
+  background: rgba(16, 28, 68, 0.06);
+}
+html[data-theme='light'] .side-link:hover {
+  background: rgba(16, 28, 68, 0.05);
+}
+html[data-theme='light'] .side-link.active {
+  background: linear-gradient(120deg, rgba(11, 154, 112, 0.13), rgba(14, 123, 210, 0.07));
+  box-shadow: inset 0 0 0 1px rgba(11, 154, 112, 0.24);
+}
+html[data-theme='light'] .side-scrim {
+  background: rgba(20, 32, 64, 0.4);
+}
+
+/* cards & tiles on pages */
+html[data-theme='light'] :is(.landing, .app-shell, .host-page, .auth-page, .join-page) :is(.card, .feature-card, .step-card, .stat-card, .quick-card, .quiz-card, .custom-card, .history-card, .game-card, .quiz-pick, .host-game, .picker-card, .picker-row, .auth-card, .join-card) {
+  background: linear-gradient(170deg, #ffffff, #f4f7fe);
+  border-color: var(--line);
+  box-shadow: 0 10px 26px rgba(25, 42, 92, 0.07);
+}
+html[data-theme='light'] :is(.landing, .app-shell, .host-page) :is(.game-card, .quiz-card, .quick-card, .feature-card):hover {
+  box-shadow: 0 16px 36px rgba(25, 42, 92, 0.13);
+}
+html[data-theme='light'] :is(.landing, .host-page) .game-card.is-unique {
+  background: linear-gradient(170deg, #fffaf0, #f5f8fe);
+  border-color: rgba(200, 140, 20, 0.28);
+}
+html[data-theme='light'] :is(.app-shell, .host-page) :is(.quiz-pick.selected, .host-game.selected) {
+  border-color: var(--accent, var(--mint));
+  background: color-mix(in srgb, var(--accent, #2be3a4) 12%, #ffffff);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent, #2be3a4) 18%, transparent);
+}
+html[data-theme='light'] :is(.landing, .app-shell, .host-page) :is(.game-icon, .feature-glyph, .quick-ico, .demo-sun) {
+  filter: saturate(1.05) brightness(0.78);
+}
+html[data-theme='light'] :is(.landing, .app-shell, .host-page) .blob {
+  opacity: 0.2;
+}
+html[data-theme='light'] .hero-stage .blob {
+  opacity: 0.4;
+}
+html[data-theme='light'] .hero-stage {
+  box-shadow: 0 30px 70px rgba(24, 40, 90, 0.25);
+}
+html[data-theme='light'] .section-alt {
+  background: rgba(16, 28, 68, 0.028);
+}
+html[data-theme='light'] :is(.landing, .app-shell, .host-page, .auth-page, .join-page) .cta-band {
+  background: radial-gradient(90% 120% at 50% 0%, rgba(43, 227, 164, 0.22), transparent 60%),
+    radial-gradient(70% 100% at 100% 100%, rgba(139, 124, 255, 0.2), transparent 60%),
+    linear-gradient(170deg, #ffffff, #edf2fb);
+  border-color: var(--line);
+  box-shadow: 0 16px 40px rgba(25, 42, 92, 0.1);
+}
+html[data-theme='light'] :is(.landing, .app-shell, .host-page, .auth-page, .join-page) :is(.empty-art, .rz-empty) {
+  color: var(--mint);
+}
+html[data-theme='light'] :is(.landing, .app-shell, .host-page) .empty-art.code-art {
+  color: var(--amber);
+}
+
+/* text colors that were hard-coded light */
+html[data-theme='light'] :is(.landing, .app-shell, .host-page, .auth-page, .join-page) :is(.hero-sub, .game-card > p, .game-tagline, .section-head p, .feature-card p, .step-card p, .hs-main span) {
+  color: var(--muted);
+}
+html[data-theme='light'] :is(.landing, .app-shell, .host-page, .auth-page, .join-page) .empty-block p.muted {
+  color: var(--muted);
+}
+
+/* pills */
+html[data-theme='light'] :is(.landing, .app-shell, .host-page, .auth-page, .join-page, .modal-card) .pill {
+  background: rgba(16, 28, 68, 0.055);
+  color: #33406b;
+  border-color: var(--line);
+}
+html[data-theme='light'] :is(.landing, .app-shell, .host-page, .auth-page, .join-page, .modal-card) .pill-mint {
+  color: var(--mint);
+  background: rgba(11, 154, 112, 0.1);
+  border-color: rgba(11, 154, 112, 0.28);
+}
+html[data-theme='light'] :is(.landing, .app-shell, .host-page, .auth-page, .join-page, .modal-card) .pill-sky {
+  color: var(--sky);
+  background: rgba(14, 123, 210, 0.1);
+  border-color: rgba(14, 123, 210, 0.28);
+}
+html[data-theme='light'] :is(.landing, .app-shell, .host-page, .auth-page, .join-page, .modal-card) .pill-amber {
+  color: var(--amber);
+  background: rgba(180, 120, 0, 0.1);
+  border-color: rgba(180, 120, 0, 0.3);
+}
+html[data-theme='light'] :is(.landing, .app-shell, .host-page, .auth-page, .join-page, .modal-card) .pill-coral {
+  color: var(--coral);
+  background: rgba(214, 53, 82, 0.09);
+  border-color: rgba(214, 53, 82, 0.3);
+}
+html[data-theme='light'] :is(.landing, .app-shell, .host-page, .auth-page, .join-page, .modal-card) .pill-violet {
+  color: var(--violet);
+  background: rgba(90, 76, 223, 0.1);
+  border-color: rgba(90, 76, 223, 0.3);
+}
+html[data-theme='light'] :is(.landing, .app-shell, .host-page, .auth-page, .join-page, .modal-card) .pill-unique {
+  color: #855500;
+  background: linear-gradient(120deg, rgba(255, 200, 87, 0.28), rgba(255, 122, 61, 0.16));
+  border-color: rgba(190, 130, 12, 0.42);
+}
+html[data-theme='light'] :is(.landing, .app-shell, .host-page, .auth-page, .join-page, .modal-card) .pill-engine.e2d {
+  color: var(--sky);
+  background: rgba(14, 123, 210, 0.1);
+  border-color: rgba(14, 123, 210, 0.3);
+}
+html[data-theme='light'] :is(.landing, .app-shell, .host-page, .auth-page, .join-page, .modal-card) .pill-engine.e3d {
+  color: var(--pink);
+  background: rgba(189, 52, 169, 0.1);
+  border-color: rgba(189, 52, 169, 0.3);
+}
+html[data-theme='light'] :is(.landing, .app-shell, .host-page, .auth-page, .join-page) .eyebrow {
+  color: var(--mint);
+  background: rgba(11, 154, 112, 0.09);
+  border-color: rgba(11, 154, 112, 0.24);
+}
+html[data-theme='light'] :is(.landing, .app-shell, .host-page, .auth-page, .join-page) .engine-dot.e2d {
+  color: var(--sky);
+  background: rgba(14, 123, 210, 0.12);
+}
+html[data-theme='light'] :is(.landing, .app-shell, .host-page, .auth-page, .join-page) .engine-dot.e3d {
+  color: var(--pink);
+  background: rgba(189, 52, 169, 0.12);
+}
+
+/* buttons & inputs */
+html[data-theme='light'] :is(.landing, .app-shell, .host-page, .auth-page, .join-page, .modal-card) :is(.btn-outline) {
+  background: #ffffff;
+  border-color: var(--line-2);
+  color: var(--text);
+}
+html[data-theme='light'] :is(.landing, .app-shell, .host-page, .auth-page, .join-page, .modal-card) :is(.btn-outline):hover:not(:disabled) {
+  background: rgba(16, 28, 68, 0.05);
+  border-color: rgba(16, 28, 68, 0.3);
+}
+html[data-theme='light'] :is(.landing, .app-shell, .host-page, .auth-page, .join-page, .modal-card) :is(.btn-ghost, .btn-ghost.danger) {
+  color: var(--muted);
+}
+html[data-theme='light'] :is(.landing, .app-shell, .host-page, .auth-page, .join-page, .modal-card) .btn-ghost:hover:not(:disabled) {
+  color: var(--text);
+  background: rgba(16, 28, 68, 0.06);
+}
+html[data-theme='light'] :is(.landing, .app-shell, .host-page, .auth-page, .join-page, .modal-card) .btn-ghost.danger:hover:not(:disabled) {
+  color: var(--coral);
+  background: rgba(214, 53, 82, 0.08);
+}
+html[data-theme='light'] :is(.landing, .app-shell, .host-page, .auth-page, .join-page, .modal-card) :is(.lang-btn, .icon-btn) {
+  background: rgba(255, 255, 255, 0.75);
+  border-color: var(--line-2);
+  color: var(--text);
+}
+html[data-theme='light'] :is(.landing, .app-shell, .host-page, .auth-page, .join-page, .modal-card) :is(.lang-btn, .icon-btn):hover:not(:disabled) {
+  background: #ffffff;
+  border-color: rgba(16, 28, 68, 0.32);
+}
+html[data-theme='light'] :is(.landing, .app-shell, .host-page, .auth-page, .join-page, .modal-card) :is(.field input, .field select, .field textarea) {
+  background: #ffffff;
+  border-color: var(--line-2);
+  color: var(--text);
+}
+html[data-theme='light'] :is(.landing, .app-shell, .host-page, .auth-page, .join-page, .modal-card) :is(input, textarea)::placeholder {
+  color: #97a1bd;
+}
+html[data-theme='light'] :is(.app-shell, .host-page, .join-page, .modal-card) :is(.seg, .num-step) {
+  background: rgba(16, 28, 68, 0.05);
+  border-color: var(--line);
+}
+html[data-theme='light'] :is(.app-shell, .host-page, .join-page, .modal-card) .seg button {
+  color: var(--muted);
+}
+html[data-theme='light'] :is(.app-shell, .host-page, .join-page, .modal-card) .seg button.active {
+  background: #ffffff;
+  color: var(--text);
+  box-shadow: 0 2px 8px rgba(25, 42, 92, 0.12);
+}
+html[data-theme='light'] :is(.app-shell, .host-page, .join-page, .modal-card) .num-step button:hover {
+  background: rgba(16, 28, 68, 0.06);
+}
+
+/* modal & toasts & tables on light */
+html[data-theme='light'] .modal-backdrop {
+  background: rgba(20, 32, 64, 0.42);
+}
+html[data-theme='light'] .modal-card {
+  background: linear-gradient(170deg, #ffffff, #f3f6fd);
+  border-color: var(--line-2);
+  box-shadow: 0 30px 80px rgba(20, 35, 80, 0.25);
+}
+html[data-theme='light'] .modal-card .dropzone {
+  background: rgba(16, 28, 68, 0.025);
+}
+html[data-theme='light'] .modal-card .import-table-wrap {
+  background: #ffffff;
+}
+html[data-theme='light'] :is(.app-shell, .modal-card, .host-page) .table th {
+  background: rgba(16, 28, 68, 0.045);
+  color: var(--muted);
+}
+html[data-theme='light'] .toast {
+  background: #ffffff;
+  color: var(--text);
+  border-color: var(--line-2);
+  box-shadow: 0 14px 40px rgba(20, 35, 80, 0.2);
+}
+html[data-theme='light'] .toast-ok {
+  border-color: rgba(11, 154, 112, 0.5);
+}
+html[data-theme='light'] .toast-err {
+  border-color: rgba(214, 53, 82, 0.5);
+}
+html[data-theme='light'] .form-error {
+  background: rgba(214, 53, 82, 0.08);
+  border-color: rgba(214, 53, 82, 0.3);
+  color: var(--coral);
+}
+html[data-theme='light'] .form-warn {
+  background: rgba(180, 120, 0, 0.09);
+  border-color: rgba(180, 120, 0, 0.3);
+  color: #7a5200;
+}
+
+/* quiz editor in light */
+html[data-theme='light'] .qz-top {
+  box-shadow: 0 10px 26px rgba(25, 42, 92, 0.09);
+}
+html[data-theme='light'] .qz-chip {
+  background: #ffffff;
+  border-color: var(--line-2);
+}
+html[data-theme='light'] .qz-prompt {
+  background: #ffffff;
+  border-color: var(--line-2);
+}
+html[data-theme='light'] .qz-ans {
+  background: #ffffff;
+  border-color: var(--line);
+}
+html[data-theme='light'] .qz-ans.correct {
+  background: rgba(11, 154, 112, 0.07);
+  border-color: rgba(11, 154, 112, 0.4);
+}
+html[data-theme='light'] .qz-ans.wrong {
+  border-color: rgba(214, 53, 82, 0.25);
+}
+html[data-theme='light'] .qz-ans-tag.correct {
+  color: var(--mint);
+}
+html[data-theme='light'] .qz-ans.wrong .qz-ans-tag {
+  color: var(--coral);
+}
+html[data-theme='light'] .qz-num {
+  background: rgba(16, 28, 68, 0.06);
+}
+html[data-theme='light'] .qz-icon:hover:not(:disabled) {
+  background: rgba(16, 28, 68, 0.07);
+}
+html[data-theme='light'] .qz-row.card {
+  background: linear-gradient(170deg, #ffffff, #f6f8fe);
+}
+html[data-theme='light'] .comment-hide {
+  display: none;
+}
+
+/* history / quiz list hover */
+html[data-theme='light'] :is(.app-shell) :is(.history-summary:hover, .quiz-main:hover) {
+  background: rgba(16, 28, 68, 0.035);
+}
+html[data-theme='light'] .hs-chevron {
+  background: rgba(16, 28, 68, 0.06);
+}
+html[data-theme='light'] .quiz-actions {
+  background: rgba(16, 28, 68, 0.025);
+}
+html[data-theme='light'] .quiz-actions .btn-primary {
+  color: #ffffff;
+}
+html[data-theme='light'] .side-user-info span {
+  color: var(--muted);
 }

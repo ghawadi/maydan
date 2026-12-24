@@ -22,6 +22,9 @@ import {
 } from './helpers';
 import { hasLineOfSight, circleBlocked } from '../../shared/motion';
 
+const MAX_HP = 200;
+const BOLT_DMG = 34;
+
 export class SnowbrawlMode implements ModeInstance {
   room: Room;
   scores: [number, number] = [0, 0];
@@ -43,12 +46,18 @@ export class SnowbrawlMode implements ModeInstance {
     this.scores = [0, 0];
     this.crateT = 4;
     this.target = room.settings.target;
-    for (const p of room.playersMap.values()) p.mode = { atkCd: 0 };
+    for (const p of room.playersMap.values()) {
+      p.mode = { atkCd: 0 };
+      p.maxHp = MAX_HP;
+      p.hp = MAX_HP;
+    }
     this.fixCrates(4);
   }
 
   onPlayerAdded(p: ServerPlayer, _duringGame: boolean): void {
     if (p.mode.atkCd === undefined) p.mode.atkCd = 0;
+    p.maxHp = MAX_HP;
+    p.hp = MAX_HP;
   }
 
   onPlayerRemoved(_p: ServerPlayer): void {}
@@ -66,7 +75,7 @@ export class SnowbrawlMode implements ModeInstance {
     }
   }
 
-  private fire(p: ServerPlayer, spread = 0, dmg = 37): void {
+  private fire(p: ServerPlayer, spread = 0, dmg = BOLT_DMG): void {
     const room = this.room;
     const tgt = autoTarget(room, p, 11, true);
     const ang = tgt ? Math.atan2(tgt.p.y - p.y, tgt.p.x - p.x) + spread : p.dir + spread;
@@ -98,7 +107,7 @@ export class SnowbrawlMode implements ModeInstance {
   private superActivate(p: ServerPlayer): void {
     if (!trySuper(p)) return;
     p.rapidT = Math.max(p.rapidT, 3.0);
-    for (let i = 0; i < 9; i++) this.fire(p, -0.66 + (i / 8) * 1.32, 32);
+    for (let i = 0; i < 9; i++) this.fire(p, -0.66 + (i / 8) * 1.32, 30);
     this.room.fx({ t: 'super', x: p.x, y: p.y, p: p.id });
   }
 
@@ -208,6 +217,7 @@ export class SnowbrawlMode implements ModeInstance {
     room.bolts = keep;
     updateRespawns(room, dt, (p) => {
       p.mode.atkCd = 0;
+      p.maxHp = MAX_HP;
     });
     this.checkEnd();
   }

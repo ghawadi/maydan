@@ -84,12 +84,12 @@ Questions are pull-based during play: a prominent **? Answer** button (pulsing e
 ### 2.5 Networking & prediction
 
 - **Transport:** Socket.IO (WebSocket preferred, polling fallback), same-origin, cookie session for hosts, key-based identity for players.
-- **Tick loop:** `setInterval(33 ms)` per room. At the top of each playing tick: decay timers, apply latest human inputs, reset bot input frames. Then `mode.tick(dt)`: bot AI → movement → interactives → mode rules → win checks. After tick: compute effective speed multiplier `sp` and status bits `st`, then broadcast a snapshot.
+- **Tick loop:** one self-correcting `setTimeout` chain per room (30 Hz target). It compensates for drift so long matches do not slow down, and skips catch-up bursts when the event loop stalls. At the top of each playing tick: decay timers, apply latest human inputs, reset bot input frames. Then `mode.tick(dt)`: bot AI → movement → interactives → mode rules → win checks. After tick: compute effective speed multiplier `sp` and status bits `st`, then broadcast a snapshot.
 - **Snapshot:**
   `{tick, t, players[{id,n,sk,b,con,team,x,y,z,vx,vy,vz,dir,hp,mhp,alive,score,qs,sup,st,anim,sp,ack,g,ex?}], bolts, pickups, zones, mode, fx[]}`
-  `fx` carries transient events (`hit`, `splat`, `shoot`, `capture`, `goal`, `super`, `crate`, `bank`, `crown_take`, `bomb_pass`, …) used for both synthesized sound and particle bursts. Positions are resolved on the client from player ids when omitted.
-- **Prediction:** the client samples inputs at 30 Hz (`seq++`), emits them, and immediately advances a predicted actor with `stepMotion` using `speed = base * sp` and `slide = ST_SLIDE`. Each snapshot includes the player’s `ack`; pending inputs with `seq ≤ ack` are dropped and the rest replayed from the authoritative state. The positional error is stored as a decaying visual offset (snapped if > 2.4 units), so corrections are invisible.
-- **Interpolation:** remote entities are rendered ~100 ms in the past between the two snapshots bracketing that time (with mild extrapolation up to 0.2 segment when packets stall). Local-player prediction is bypassed while dead, in countdown, or when spectating someone else.
+  `fx` carries transient events (`hit`, `splat`, `shoot`, `capture`, `goal`, `super`, `crate`, `bank`, `crown_take`, `bomb_pass`, `shrink`, …) used for both synthesized sound and particle bursts. Positions are resolved on the client from player ids when omitted.
+- **Prediction:** the client predicts the local hero **continuously on every animation frame** using `stepMotion`/`stepContinuous` with variable `dt` so motion is smooth on 120 Hz displays, while input samples are still emitted at 30 Hz (`seq++`). Each snapshot includes the player’s `ack`; unacknowledged samples are replayed from the authoritative state at a fixed 1/30 s step. The positional error is kept as a decaying visual offset (snapped if > 2.4 units), so corrections are invisible.
+- **Interpolation:** remote entities are rendered ~65 ms in the past between the two snapshots bracketing that time (with mild extrapolation up to 0.2 segment when packets stall). Local-player prediction is bypassed while dead, in countdown, or when spectating someone else.
 - **Audio:** per-event volume is attenuated by distance from the camera focus (global events are full volume). UI sounds and question feedback play locally. Per-sound-name throttling prevents bursts.
 - **Reconnection:** socket reconnect rejoins with the host cookie or player key, reattaches the same entity, updates the meta, and resumes. A host keeps control as long as their account matches `hostId`.
 - **Host-as-player:** the host socket can own a player entity (`hostPlayerId`). When the host spectates someone else, their own input stream becomes zero so the hero idles.
@@ -107,9 +107,9 @@ Questions are pull-based during play: a prominent **? Answer** button (pulsing e
 - **Arena builder:** border walls → obstacle clusters (blocks, bars, L-shapes, pillars) stamped with symmetry (`rot`, `mirrorX`, `both`, or none for FFA chaos) while skipping reserved zones (center clearing, team bases, zones, corridors) → force-clear circles → flood fill from the center and convert unreachable pockets to walls (guaranteed connected play area).
 - **Spawns:** teams get mirrored arcs near opposite edges (up to 8 per side); FFA gets a ring of up to 16 spread spawn points. Spawn picking avoids occupied points and faces the arena center.
 - **Interactives:** boost, jumppad, teleport-pair and heal pads placed on floor cells away from spawns, the center and each other; jump pads point toward the arena center. Pairs are placed far apart (> 8 tiles).
-- **Sizes:** 2D arenas 40×27 (Snow, Fuse), 42×28 (Tag), 42×27 (CTF), 54×36 (Battle Royale), 40×27 (Lava), 43×27 (Heist). 3D: Crown 21×21 tiles of 2 m (42 m square), Skyball 36×22 (72×44 m), Sky Sprint 30×24 tiles.
+- **Sizes:** 2D arenas 40×27 (Snow, Fuse, Overdrive), 42×28 (Tag), 42×27 (CTF), 54×36 (Battle Royale), 40×27 (Lava), 43×27 (Heist). 3D: Crown 21×21 tiles of 2 m (42 m square), Skyball 36×22 (72×44 m), Sky Sprint 30×24 tiles.
 - **Special generators:**
-  - *Knockback:* circular sky island (radius ≈ 12 tiles) made of void tiles outside the disc; four symmetric void holes; no outer walls; spawn arcs left/right; tiered jump/boost/heal pads. Bots treat void as blocked in A*.
+  - *Knockback:* circular sky island (radius ≈ 12 tiles) made of void tiles outside the disc; four symmetric void holes; no outer walls; spawn arcs left/right; tiered jump/boost/heal pads. Bots treat void as blocked in A*. During play the island is a shrinking circle (see mode rules): anyone outside the safe radius falls, and respawns pick a random point well inside the new radius.
   - *Skyball:* central pitch corridor and both goal mouths kept free; light rot-symmetric cover clusters top/bottom; goals at x = 3 m and w − 3 m with 8.8 m mouths; team spawns near their own goal.
   - *Sky Sprint:* rounded-rectangle loop centreline (≈ 180 m); floor carved 2.05 tiles around it, everything else indistinguishable walls for collision; 8 checkpoints (index 0 = start/finish), start grid of 10 behind the line, 5 boost pads, neon rails generated by the renderer from floor/wall edges.
 - **Custom modes:** generic arena sized from metadata (teams symmetric or FFA ring) with automatic pads.
@@ -119,15 +119,16 @@ Questions are pull-based during play: a prominent **? Answer** button (pulsing e
 Common: 100 HP baseline unless noted; snapshots at 30 Hz; time limit default 240–300 s; host can tune target & duration in the lobby (defaults per game).
 
 #### Snowbrawl — 2D, Teams/FFA
-- Speed 4.3. Attack throws a snowball (speed 13.6, TTL 1.0 s, 37 dmg, radius 0.24) with auto-aim at the nearest visible enemy (≤ 11 units) else facing. Cooldown 0.52 s (0.2 s with rapid fire).
-- 3 hits melt a hero → 3 s respawn. Crates (4 on map, respawn every 12 s) grant 6.5 s rapid fire. Super: 3 s rapid + 9-snowball fan.
+- Speed 4.3, **200 max HP**. Attack throws a snowball (speed 13.6, TTL 1.0 s, **34 dmg**, radius 0.24) with auto-aim at the nearest visible enemy (≤ 11 units) else facing. Cooldown 0.52 s (0.2 s with rapid fire).
+- **6 hits** melt a full-health hero → 2.4 s respawn at a random spawn point chosen away from living enemies (so spawns never feel camped). Crates (4 on map, respawn every 12 s) grant 6.5 s rapid fire. Super: 3 s rapid + a 9-snowball fan (30 dmg bolts).
 - Score: KOs (teams share a score; FFA individual). First to target (25) or leader at time-up.
 - Bots: keep 3.4–6.2 units from the nearest enemy, strafe, shoot when line-of-sight < 10, grab crates when no enemy, super at < 7.
 
 #### Knockback — 2D, Teams/FFA
 - Speed 4.7, dash 6.6 impulse (1.15 s CD). Shove (0.82 s CD) hits the nearest enemy within 1.62 units (cone or close range) with a 9.4 impulse, 0.22 s stun, 0.52 s slide and records the attacker for 3.5 s.
-- Falling onto void = KO with credit to the last hitter within 3.5 s; 2.6 s respawn. Super: 3.35-radius nova, up to 20 impulse.
-- Target 20 KOs (FFA 15). Bots approach, shove, avoid the rim, dash in when on the inner 60 %.
+- **Shrinking island:** the safe circle starts at the map’s full island radius. Cycle: wait 11 s → shrink over 6 s (multiplying radius by 0.68, floor 3.0 tiles) → wait 7 s → repeat. During shrink the boundary ring is highlighted, a `shrink` FX fires, and the HUD shows the phase/countdown. A hero whose feet are outside the current safe radius plummets and is credited as a ring-out; snapshot `mode.island = {x, y, r, nextR, timer, phase}` drives the 2D sky/cloud dissolve overlay and boundary rings. Bots stay clamped inside the safe radius.
+- Falling or shrinking out = KO with credit to the last hitter within 3.5 s; 2.4 s respawn at a random safe spot away from enemies. Super: 3.35-radius nova, up to 20 impulse (can ring out rivals during a shrink).
+- Target 20 ring-outs (FFA 15). Bots approach, shove, avoid the shrinking rim, dash in when on the inner 60 %.
 
 #### Tag: Domination — 2D, Teams
 - Speed 4.5. Three zones (center + rot-symmetric pair, radius ≈ 2.3). Standing alone in an enemy/neutral zone captures it in 2.1 s (progress pauses/contests when both teams are present). Owned, uncontested zones earn 1 point/s each.
@@ -158,6 +159,12 @@ Common: 100 HP baseline unless noted; snapshots at 30 Hz; time limit default 240
 - Holder attack (0.32 s CD): tag an enemy within 1.78 units to pass the bomb (receiver gets a 1.15 s escape boost). Non-holders shove (0.88 s CD) for 7.4 impulse, 0.42 s stun. Explosion radius 2.3 knocks everyone inside out of the round (holder explosion credit goes to the holder for tie-break score). Bomb respawns after 1.9 s at the safest sampled floor point.
 - Super: holder adds +2.9 s to the fuse (capped at max + 2.2 s); others get a speed boost + 2.85-radius shove nova. Bots holding the bomb chase; others flee from holders, wander, or shove a stunned holder. Last survivor wins.
 
+#### Overdrive — 2D, Teams/FFA (Maydan original)
+- **Infinite-Super brawl.** Every player starts with the Super meter full and `mode.tick` keeps it pinned at 100; answering questions is optional (question rewards still give quiz points and HP, but Super is not required). A hidden **1.1 s internal cooldown** gates Super casts so it can be spammed but not in the same frame.
+- Speed 4.8, 140 max HP. Attack fires a plasma bolt (speed 14.6, TTL 0.8 s, 20 dmg, radius 0.24) with auto-aim at the nearest visible enemy (≤ 10.5 units), 0.4 s cooldown (0.18 s during rapid). Dash 7.4 impulse (1.0 s CD). Jumppads, boost pads and heal pads are placed on the foundry map.
+- Super (always ready): 3.2-radius nova (up to 11.5 impulse, 0.28 s stun, 0.5 s slide), plus 2.2 s boost, 2.6 s rapid fire and a 3-bolt fan. Gated by a 1.1 s internal cooldown (`mode.supCd`).
+- Score: KOs (teams share score; FFA individual). First to target (20) or leader at 4:00. Bots chase, fire in range, nova in crowds, dash in and use pads.
+
 #### Crown Keepers — 3D, Teams/FFA (Maydan original)
 - Speed 7.0, jump + jump pads (vertical launch + forward push). Crown floats at the center pedestal; touching it (≤ 1.45 m) makes you holder and earns 1 point per second.
 - Shove (0.95 s CD): 2.55 m cone, 9.4 m/s horizontal + 3.7 m/s vertical pop, 0.32 s stun, drops the crown. Dash (1.9 s CD): 8.2 m/s burst. Super: 4.5 m nova (up to 11.8 m/s + pop) that also dislodges the crown.
@@ -181,8 +188,9 @@ See [`docs/CUSTOM_GAMES.md`](docs/CUSTOM_GAMES.md).
 
 ## 3. Lobby, teams & bots
 
+- **Pre-game settings:** `POST /api/rooms` accepts `{quizId, gameId, settings:{teams?, target?, durationSec?, bots?, botLevel?}}`. The room applies `hostSetSettings()` (format, target, duration) and pre-creates `bots` bots (0–12, level 0–2) via `hostAddBot()` before the lobby opens. The host page exposes all of these: question bank, arena, format, target score, time limit, bots count and difficulty.
 - **Team assignment:** auto-balanced alternation by join order; hosts can toggle a player’s team, shuffle all, or switch optional games between teams and FFA (all `team = -1`). Game switches reset teams to the new game’s format.
-- **Playable roster:** start auto-adds bots to reach 2 per team (team modes) or 3 total (FFA). Bot difficulty defaults to Pro (level 1).
+- **Playable roster:** start auto-adds bots to reach 2 per team (team modes) or 3 total (FFA). Bot difficulty defaults to the level chosen at room creation (Pro = level 1).
 - **Late joining:** allowed in lobby, countdown and play. During play the new player gets a fresh spawn, full HP and 1.5 s spawn protection; team chosen from the smaller side. Mode hooks initialize racer/coins/etc.
 - **Kicking:** host can remove any non-host player/bot; kicked players get a notice and return to the join screen.
 - **Leaving:** players in the lobby are removed immediately; during a game they enter auto-pilot and can rejoin with the same key.
@@ -192,12 +200,13 @@ See [`docs/CUSTOM_GAMES.md`](docs/CUSTOM_GAMES.md).
 
 ## 4. Characters: consistency across 2D & 3D
 
-- **Skins** (also the six heroes selectable at join): Nova, Layla, Omar, Zaid, Salem, Maha. Each defines `primary` (top), `secondary` (pants), `accent` (hat/trim), `skin`, `hair` and a signature hat (`antenna`, `headband`, `cap`, `hood`, `spikes`, `bun`).
+- **Skins** (ten male heroes selectable at join): Omar, Zaid, Salem, Fahad, Rashid, Sultan, Tariq, Yousef, Majed, Nawaf. Each defines `primary` (top), `secondary` (pants / mask fabric), `accent` (hat/trim), `skin` (hands only), `hair`, `visor` (glowing face shield) and one of seven headgear kinds: `cap`, `hood`, `helmet`, `crest`, `antenna`, `wreath`, `wrap` (keffiyeh + agal cords). Every face is fully covered by a balaclava fabric head, lower mask and illuminated visor strip — no exposed eyes or facial features. `getSkin()` falls back to `omar`, and saved legacy ids are refreshed via `needsSkinRefresh()`.
 - **Shared rig inputs:** `computePose({phase, move, anim, animT, grounded, vz, stunned, time})` returns `{legA, legB, armA, armB, lean, bob, squash, air, reach}`.
   - Walk cycle phase accumulates with distance travelled; leg swing ±0.78 rad, arms counter-swing, bob & forward lean scale with movement.
   - Attack: main arm snaps forward (up to ~2.3 rad) within 0.28 s; dash: streamlined lean with arms back; hit: recoil; super: both arms thrown up; airborne: tucked legs + raised arms; stunned: wobble pose.
-- **2D painter (`character2d.ts`):** draws at feet coordinates in world units: shadow, team ring, grounded arcs, back/front limbs, gradient torso with team scarf + trailing ribbon, head with hair, eyes/smile that respond to facing (`frontness`), hat per skin, attack reach glow, hit flash silhouette, shield bubble, invulnerability dashes, orbiting stun stars, slow crystals. The same `paintAvatar()` renders UI avatars (join picker, lobby, podium) so branding is consistent everywhere.
-- **3D rig (`character3d.ts`):** primitive meshes (capsule limbs, sphere head, torus scarf/belt, cone/box hats, gem eyes) arranged in the same proportions and colors. Feet at origin → model height ≈ 2.05 m. The same pose values map to limb rotations (`rotation.x = -angle`), torso lean, bob and squash. Extras: emissive hit flash, shield/invuln bubble, orbiting stun stars, team ring that recolors during super/boost, cached canvas-sprite name label.
+- **2D painter (`character2d.ts`):** draws at feet coordinates in world units: shadow, team ring, grounded arcs, back/front limbs, gradient torso with team scarf + trailing ribbon, masked head (fabric, mask, glowing visor, hair), hat per skin, attack reach glow, hit flash silhouette, shield bubble, invulnerability dashes, orbiting stun stars, slow crystals. The same `paintAvatar()` renders UI avatars (join picker, lobby, podium) so branding is consistent everywhere.
+- **3D rig (`character3d.ts`):** primitive meshes (capsule limbs, sphere fabric head with mask shell and curved visor strip, torus scarf/belt, hat geometry per kind) arranged in the same proportions and colours. Feet at origin → model height ≈ 2.05 m. The same pose values map to limb rotations (`rotation.x = -angle`), torso lean, bob and squash. Extras: emissive hit flash, shield/invuln bubble, orbiting stun stars, team ring that recolors during super/boost, cached canvas-sprite name label.
+- **3D chase camera:** high three-quarter camera (≈ 6.8 above, 6.6 behind the focused hero) with exponential smoothing and velocity lookahead; clears 2.4-unit walls and tall decor so the animated limbs stay visible even next to pillars.
 - **Readability rules:** team identity is always doubled (ring color + scarf/badge + HUD color) so color-blind players can rely on name chips; status is encoded by distinct shapes (bubble, stars, crystals) not only color.
 
 ---
@@ -228,7 +237,7 @@ ResultRow     { id, name, skin, isBot, team, score, qscore, correct, wrong, rank
 | `POST /api/quizzes/import` | Normalized Excel/CSV rows → new or appended bank. |
 | `GET/POST /api/custom-games`, `GET/DELETE /api/custom-games/:id`, `POST /api/custom-games/validate` | Custom mode management & sandbox validation. |
 | `GET /api/stats`, `GET /api/history` | Dashboard aggregates & game history. |
-| `POST /api/rooms`, `GET /api/rooms/:code` | Create a room (host) / public room info for the join page. |
+| `POST /api/rooms`, `GET /api/rooms/:code` | Create a room (host; accepts `settings {teams,target,durationSec,bots,botLevel}`) / public room info for the join page. |
 
 ### Socket events (summary)
 
@@ -266,7 +275,8 @@ ResultRow     { id, name, skin, isBot, team, score, qscore, correct, wrong, rank
   - Asserts map integrity, lobby snapshots, countdown → playing transitions, snapshot rate, acknowledged inputs, actual player displacement, FX emission and result generation.
   - Answers a question correctly (checking quiz points reach snapshots) and submits a wrong answer.
 - **`scripts/e2e-test.mjs`** (Playwright + Edge): full teacher & two-student journey across 2D Snowbrawl and 3D Crown Keepers, including CSV import, custom validation/save, touch joystick, keyboard actions, question modal, pause menu, results and game switching; fails on any console/page error.
-- **`scripts/e2e-modes.mjs`**: boots all 11 native modes + a custom mode with bots and captures follow/overview/results screenshots for visual QA.
+- **`scripts/e2e-modes.mjs`**: boots all 12 native modes + a custom mode with bots and captures follow/overview/results screenshots for visual QA.
+- **QR, themes & RTL checks:** the join page’s camera scanner uses `jsqr` against `getUserMedia`; the lobby QR uses `qrcode` rendered onto a canvas. Visual QA covers both dark and light themes on landing, dashboard, quiz list/editor, host and join, plus LTR/RTL mobile gameplay verifying physical joystick-left / actions-right layout.
 
 ---
 

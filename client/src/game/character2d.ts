@@ -1,5 +1,7 @@
 // Procedural 2D character painter. The same rig & pose language is reused by
 // the 3D character builder so heroes look and move consistently everywhere.
+// Every hero wears a fabric balaclava + lower mask + glowing visor, so faces
+// are obscured and the cast reads as stylised arena fighters.
 
 import { computePose, getSkin, type SkinDef } from '../../../shared/characters';
 import { ST_BOOST, ST_SHIELD, ST_SLOW, ST_INVULN, ST_STUN, ST_RAPID, ST_SUPER, ST_SLIDE } from '../../../shared/types';
@@ -171,17 +173,15 @@ export function drawCharacter2D(ctx: C2D, o: CharRenderOpts): void {
 
   const bob = -pose.bob * 0.35;
 
-  // ── helpers in local space ──
+  // ── limbs ──
   const hipY = -0.44 + bob * 0.4;
   const legLen = 0.37;
   const drawLeg = (side: number, angle: number, front: boolean) => {
     const hx = side * 0.095;
     const ax = hx + px(Math.sin(angle) * legLen);
     const ay = hipY + Math.cos(angle) * legLen;
-    // outline
     limb(ctx, hx, hipY, ax, ay, 0.185, OUTLINE);
     limb(ctx, hx, hipY, ax, ay, 0.145, shade(skin.secondary, front ? 0.02 : -0.1));
-    // shoe
     ctx.fillStyle = SHOE;
     ctx.strokeStyle = OUTLINE;
     ctx.lineWidth = 0.032;
@@ -203,7 +203,6 @@ export function drawCharacter2D(ctx: C2D, o: CharRenderOpts): void {
     const hy = shoulderY + Math.cos(angle) * armLen;
     limb(ctx, sx, shoulderY, hx, hy, 0.165, OUTLINE);
     limb(ctx, sx, shoulderY, hx, hy, 0.125, shade(skin.primary, front ? 0.06 : -0.1));
-    // cuff
     const cx2 = sx + px(Math.sin(angle) * armLen * 0.82);
     const cy2 = shoulderY + Math.cos(angle) * armLen * 0.82;
     ctx.strokeStyle = skin.accent;
@@ -212,7 +211,6 @@ export function drawCharacter2D(ctx: C2D, o: CharRenderOpts): void {
     ctx.moveTo(cx2 - 0.055, cy2);
     ctx.lineTo(cx2 + 0.055, cy2);
     ctx.stroke();
-    // hand
     ctx.fillStyle = skin.skin;
     ctx.strokeStyle = OUTLINE;
     ctx.lineWidth = 0.03;
@@ -223,7 +221,6 @@ export function drawCharacter2D(ctx: C2D, o: CharRenderOpts): void {
     return { hx, hy };
   };
 
-  // back leg, back arm
   drawLeg(-1, pose.legA, false);
   drawLeg(1, pose.legB, true);
   drawArm(1, pose.armA, false);
@@ -257,11 +254,9 @@ export function drawCharacter2D(ctx: C2D, o: CharRenderOpts): void {
   ctx.strokeStyle = OUTLINE;
   ctx.lineWidth = 0.035;
   ctx.stroke();
-  // belt / accent trim
   ctx.fillStyle = skin.accent;
   roundRect(ctx, torsoX + 0.02, torsoY + torsoH - 0.11, torsoW - 0.04, 0.07, 0.025);
   ctx.fill();
-  // team scarf around neck
   if (team) {
     ctx.fillStyle = team;
     roundRect(ctx, torsoX - 0.012, torsoY + 0.005, torsoW + 0.024, 0.115, 0.05);
@@ -273,7 +268,6 @@ export function drawCharacter2D(ctx: C2D, o: CharRenderOpts): void {
     roundRect(ctx, torsoX + 0.03, torsoY + 0.025, torsoW - 0.06, 0.028, 0.014);
     ctx.fill();
   } else {
-    // accent collar
     ctx.strokeStyle = skin.accent;
     ctx.lineWidth = 0.06;
     ctx.lineCap = 'round';
@@ -282,7 +276,6 @@ export function drawCharacter2D(ctx: C2D, o: CharRenderOpts): void {
     ctx.quadraticCurveTo(0, torsoY + 0.12, 0.11, torsoY + 0.05);
     ctx.stroke();
   }
-  // zipper
   ctx.strokeStyle = rgba('#0c1026', 0.25);
   ctx.lineWidth = 0.025;
   ctx.beginPath();
@@ -291,10 +284,33 @@ export function drawCharacter2D(ctx: C2D, o: CharRenderOpts): void {
   ctx.stroke();
   ctx.restore();
 
-  // ── head ──
+  // ── head (masked fabric base, no facial features) ──
   const headX = px(0.015);
   const headY = -1.075 + bob;
   const R = 0.21;
+  const fabric = shade(skin.secondary, -0.04);
+  const maskColor = shade(skin.secondary, 0.1);
+
+  // wrap drape behind the head (keffiyeh style)
+  if (skin.hat === 'wrap') {
+    ctx.fillStyle = shade(skin.primary, -0.1);
+    ctx.strokeStyle = OUTLINE;
+    ctx.lineWidth = 0.035;
+    ctx.beginPath();
+    ctx.moveTo(headX - px(0.23), headY - 0.08);
+    ctx.quadraticCurveTo(headX - px(0.34), headY + 0.12, headX - px(0.26), headY + 0.36 + Math.sin(o.time * 5 + o.phase) * 0.02);
+    ctx.lineTo(headX - px(0.06), headY + 0.28);
+    ctx.lineTo(headX - px(0.02), headY + 0.05);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.strokeStyle = rgba('#0c1026', 0.2);
+    ctx.lineWidth = 0.03;
+    ctx.beginPath();
+    ctx.moveTo(headX - px(0.24), headY + 0.02);
+    ctx.lineTo(headX - px(0.1), headY + 0.24);
+    ctx.stroke();
+  }
 
   // hood back layer
   if (skin.hat === 'hood') {
@@ -302,72 +318,64 @@ export function drawCharacter2D(ctx: C2D, o: CharRenderOpts): void {
     ctx.strokeStyle = OUTLINE;
     ctx.lineWidth = 0.04;
     ctx.beginPath();
-    ctx.arc(headX + px(-0.035), headY - 0.015, R + 0.065, 0, Math.PI * 2);
+    ctx.arc(headX + px(-0.035), headY - 0.015, R + 0.07, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
   }
-  // back hair / volume
+
+  // back hair volume
   ctx.fillStyle = skin.hair;
   ctx.beginPath();
-  ctx.arc(headX + px(-0.035), headY - 0.02, R + 0.012, 0, Math.PI * 2);
+  ctx.arc(headX + px(-0.035), headY - 0.02, R + 0.014, 0, Math.PI * 2);
   ctx.fill();
-  // face
-  ctx.fillStyle = skin.skin;
+
+  // balaclava head base (covers the whole head — no skin face visible)
+  ctx.fillStyle = fabric;
   ctx.strokeStyle = OUTLINE;
-  ctx.lineWidth = 0.032;
+  ctx.lineWidth = 0.034;
   ctx.beginPath();
   ctx.arc(headX, headY, R, 0, Math.PI * 2);
   ctx.fill();
   ctx.stroke();
-  // ear (visible from front)
-  if (frontness > -0.2) {
-    ctx.fillStyle = shade(skin.skin, -0.08);
-    ctx.beginPath();
-    ctx.arc(headX - px(0.17), headY + 0.02, 0.05, 0, Math.PI * 2);
-    ctx.fill();
-  }
+
   // hair cap / fringe
   ctx.fillStyle = skin.hair;
   ctx.beginPath();
-  ctx.arc(headX, headY, R + 0.006, Math.PI * 1.03, Math.PI * 1.97);
+  ctx.arc(headX, headY, R + 0.006, Math.PI * 1.02, Math.PI * 1.98);
   ctx.quadraticCurveTo(headX - px(0.06), headY - 0.075, headX - px(0.185), headY - 0.03);
   ctx.closePath();
   ctx.fill();
-  // side fringe
   ctx.beginPath();
   ctx.ellipse(headX + px(0.11), headY - 0.125, 0.105, 0.065, px(0.35), 0, Math.PI * 2);
   ctx.fill();
 
-  // eyes
-  const faceAlpha = Math.max(0, Math.min(1, (frontness + 0.5) / 0.55));
-  if (faceAlpha > 0.02) {
-    ctx.save();
-    ctx.globalAlpha *= faceAlpha;
-    const eyeShift = px(0.05) * (0.45 + 0.55 * Math.max(0, frontness));
-    for (const side of [-1, 1]) {
-      const ex = headX + eyeShift + side * 0.073;
-      const ey = headY + 0.035;
-      ctx.fillStyle = '#161A33';
-      ctx.beginPath();
-      ctx.ellipse(ex, ey, 0.031, 0.045, 0, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = 'rgba(255,255,255,0.9)';
-      ctx.beginPath();
-      ctx.arc(ex - 0.01, ey - 0.016, 0.013, 0, Math.PI * 2);
-      ctx.fill();
-    }
-    if (frontness > 0.35) {
-      ctx.strokeStyle = 'rgba(60,30,30,0.55)';
-      ctx.lineWidth = 0.026;
-      ctx.lineCap = 'round';
-      ctx.beginPath();
-      ctx.arc(headX + eyeShift * 0.6, headY + 0.075, 0.055, 0.25, Math.PI - 0.25);
-      ctx.stroke();
-    }
-    ctx.restore();
+  // fabric mask over the lower face (neck gaiter) with a centre seam & vents
+  ctx.save();
+  ctx.fillStyle = maskColor;
+  ctx.strokeStyle = OUTLINE;
+  ctx.lineWidth = 0.03;
+  ctx.beginPath();
+  ctx.arc(headX, headY + 0.01, R + 0.004, Math.PI * 0.1, Math.PI * 0.9);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+  ctx.strokeStyle = rgba('#0c1026', 0.4);
+  ctx.lineWidth = 0.022;
+  ctx.beginPath();
+  ctx.moveTo(headX, headY + 0.06);
+  ctx.lineTo(headX, headY + R + 0.012);
+  ctx.stroke();
+  ctx.strokeStyle = skin.accent;
+  ctx.lineWidth = 0.026;
+  for (const sx of [-0.075, 0.075]) {
+    ctx.beginPath();
+    ctx.moveTo(headX + px(sx * 0.5) - 0.03, headY + 0.115);
+    ctx.lineTo(headX + px(sx * 0.5) + 0.03, headY + 0.115 + px(sx) * 0.06);
+    ctx.stroke();
   }
+  ctx.restore();
 
-  // ── hats / accessories ──
+  // ── headgear (drawn before the visor so the glowing shield stays crisp) ──
   ctx.strokeStyle = OUTLINE;
   ctx.lineWidth = 0.03;
   switch (skin.hat) {
@@ -390,35 +398,13 @@ export function drawCharacter2D(ctx: C2D, o: CharRenderOpts): void {
       ctx.beginPath();
       ctx.arc(headX + px(-0.03), headY - R - 0.295, 0.024, 0, Math.PI * 2);
       ctx.fill();
-      // ear piece
-      ctx.fillStyle = shade(skin.primary, -0.1);
+      // headset ear-cup
+      ctx.fillStyle = shade(skin.primary, -0.15);
       ctx.strokeStyle = OUTLINE;
       ctx.lineWidth = 0.025;
       ctx.beginPath();
-      ctx.arc(headX - px(0.19), headY + 0.03, 0.055, 0, Math.PI * 2);
+      ctx.arc(headX - px(0.205), headY + 0.02, 0.06, 0, Math.PI * 2);
       ctx.fill();
-      ctx.stroke();
-      break;
-    }
-    case 'headband': {
-      ctx.fillStyle = skin.accent;
-      ctx.strokeStyle = OUTLINE;
-      ctx.lineWidth = 0.03;
-      roundRect(ctx, headX - R - 0.012, headY - 0.115, R * 2 + 0.024, 0.085, 0.035);
-      ctx.fill();
-      ctx.stroke();
-      // tails
-      ctx.strokeStyle = skin.accent;
-      ctx.lineWidth = 0.065;
-      ctx.lineCap = 'round';
-      const wig = Math.sin(o.time * 7 + o.phase) * 0.05 + o.move * 0.08;
-      ctx.beginPath();
-      ctx.moveTo(headX - px(0.2), headY - 0.075);
-      ctx.quadraticCurveTo(headX - px(0.33), headY - 0.06 + wig, headX - px(0.4), headY + 0.02 + wig);
-      ctx.stroke();
-      ctx.beginPath();
-      ctx.moveTo(headX - px(0.2), headY - 0.075);
-      ctx.quadraticCurveTo(headX - px(0.31), headY - 0.13 - wig * 0.6, headX - px(0.4), headY - 0.12 + wig * 0.5);
       ctx.stroke();
       break;
     }
@@ -426,23 +412,20 @@ export function drawCharacter2D(ctx: C2D, o: CharRenderOpts): void {
       ctx.fillStyle = skin.accent;
       ctx.strokeStyle = OUTLINE;
       ctx.lineWidth = 0.032;
-      // dome
       ctx.beginPath();
-      ctx.arc(headX, headY - 0.04, R + 0.012, Math.PI * 1.02, Math.PI * 1.98);
-      ctx.quadraticCurveTo(headX + px(0.1), headY - 0.1, headX - px(0.17), headY - 0.09);
+      ctx.arc(headX, headY - 0.055, R + 0.008, Math.PI * 1.02, Math.PI * 1.98);
+      ctx.quadraticCurveTo(headX + px(0.1), headY - 0.115, headX - px(0.16), headY - 0.1);
       ctx.closePath();
       ctx.fill();
       ctx.stroke();
-      // brim
-      ctx.fillStyle = shade(skin.accent, -0.14);
+      ctx.fillStyle = shade(skin.accent, -0.16);
       ctx.beginPath();
-      ctx.ellipse(headX + px(0.19), headY - 0.075, 0.15, 0.055, px(0.12), 0, Math.PI * 2);
+      ctx.ellipse(headX + px(0.2), headY - 0.088, 0.15, 0.05, px(0.1), 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
-      // button
-      ctx.fillStyle = shade(skin.accent, 0.25);
+      ctx.fillStyle = shade(skin.accent, 0.28);
       ctx.beginPath();
-      ctx.arc(headX, headY - R - 0.03, 0.04, 0, Math.PI * 2);
+      ctx.arc(headX, headY - R - 0.035, 0.042, 0, Math.PI * 2);
       ctx.fill();
       break;
     }
@@ -451,14 +434,20 @@ export function drawCharacter2D(ctx: C2D, o: CharRenderOpts): void {
       ctx.lineWidth = 0.095;
       ctx.lineCap = 'round';
       ctx.beginPath();
-      ctx.arc(headX + px(-0.02), headY, R + 0.05, Math.PI * 1.12, Math.PI * 1.9);
+      ctx.arc(headX + px(-0.02), headY, R + 0.05, Math.PI * 1.12, Math.PI * 1.88);
       ctx.stroke();
       ctx.strokeStyle = rgba('#0c1026', 0.35);
       ctx.lineWidth = 0.028;
       ctx.beginPath();
-      ctx.arc(headX + px(-0.02), headY, R + 0.098, Math.PI * 1.12, Math.PI * 1.9);
+      ctx.arc(headX + px(-0.02), headY, R + 0.098, Math.PI * 1.12, Math.PI * 1.88);
       ctx.stroke();
-      // drawstrings
+      // hood peak / seam
+      ctx.strokeStyle = shade(skin.primary, 0.18);
+      ctx.lineWidth = 0.035;
+      ctx.beginPath();
+      ctx.moveTo(headX, headY - R - 0.05);
+      ctx.lineTo(headX + px(0.08), headY - R + 0.02);
+      ctx.stroke();
       ctx.strokeStyle = skin.accent;
       ctx.lineWidth = 0.035;
       ctx.beginPath();
@@ -469,44 +458,189 @@ export function drawCharacter2D(ctx: C2D, o: CharRenderOpts): void {
       ctx.stroke();
       break;
     }
-    case 'spikes': {
+    case 'crest': {
       ctx.fillStyle = skin.primary;
       ctx.strokeStyle = OUTLINE;
-      ctx.lineWidth = 0.028;
-      const spikes: [number, number, number][] = [
-        [-0.05, -0.22, -0.12],
-        [0.06, -0.23, 0.04],
-        [-0.14, -0.15, -0.3],
-        [0.14, -0.16, 0.22],
+      ctx.lineWidth = 0.03;
+      const fins: [number, number, number][] = [
+        [-0.02, -0.24, 0.08],
+        [-0.13, -0.19, -0.2],
+        [0.1, -0.2, 0.24],
       ];
-      for (const [dx, dy, tipDx] of spikes) {
+      for (const [dx, dy, tipDx] of fins) {
         ctx.beginPath();
-        ctx.moveTo(headX + dx - 0.075, headY - 0.11);
-        ctx.lineTo(headX + tipDx + dx * 0.2, headY + dy - 0.1);
-        ctx.lineTo(headX + dx + 0.075, headY - 0.11);
+        ctx.moveTo(headX + dx - 0.085, headY - 0.13);
+        ctx.quadraticCurveTo(headX + dx + tipDx * 0.5, headY + dy * 0.9, headX + dx + tipDx, headY + dy);
+        ctx.quadraticCurveTo(headX + dx + tipDx * 0.5 + 0.06, headY + dy * 0.6, headX + dx + 0.075, headY - 0.13);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      }
+      ctx.fillStyle = skin.accent;
+      ctx.beginPath();
+      ctx.arc(headX + 0.04, headY - 0.34, 0.045, 0, Math.PI * 2);
+      ctx.fill();
+      break;
+    }
+    case 'helmet': {
+      // combat helmet: dome + cheek guards + accent ridge
+      ctx.fillStyle = skin.primary;
+      ctx.strokeStyle = OUTLINE;
+      ctx.lineWidth = 0.038;
+      ctx.beginPath();
+      ctx.arc(headX, headY - 0.015, R + 0.05, Math.PI * 0.94, Math.PI * 2.06);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      // cheek guards
+      ctx.fillStyle = shade(skin.primary, -0.14);
+      for (const side of [-1, 1]) {
+        roundRect(ctx, headX + side * (R + 0.012) * (side < 0 ? -1 : 1) - 0.038, headY - 0.06, 0.076, 0.2, 0.035);
+        ctx.fill();
+        ctx.stroke();
+      }
+      // top ridge stripe
+      ctx.fillStyle = skin.accent;
+      roundRect(ctx, headX - 0.04, headY - R - 0.055, 0.08, 0.16, 0.035);
+      ctx.fill();
+      ctx.strokeStyle = OUTLINE;
+      ctx.lineWidth = 0.026;
+      ctx.stroke();
+      ctx.fillStyle = shade(skin.primary, 0.22);
+      ctx.beginPath();
+      ctx.ellipse(headX - px(0.09), headY - R + 0.015, 0.075, 0.035, -0.5, 0, Math.PI * 2);
+      ctx.fill();
+      break;
+    }
+    case 'wreath': {
+      // golden circlet crown
+      ctx.fillStyle = skin.accent;
+      ctx.strokeStyle = OUTLINE;
+      ctx.lineWidth = 0.032;
+      roundRect(ctx, headX - R - 0.02, headY - R - 0.005, R * 2 + 0.04, 0.085, 0.035);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = shade(skin.accent, -0.22);
+      roundRect(ctx, headX - R - 0.02, headY + 0.05, R * 2 + 0.04, 0.022, 0.01);
+      ctx.fill();
+      // crest jewel
+      ctx.fillStyle = '#FF5D73';
+      ctx.beginPath();
+      ctx.arc(headX + px(0.02), headY - R + 0.035, 0.052, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = 'rgba(255,255,255,0.6)';
+      ctx.beginPath();
+      ctx.arc(headX + px(0.02) - 0.015, headY - R + 0.02, 0.018, 0, Math.PI * 2);
+      ctx.fill();
+      // small points on top
+      ctx.fillStyle = skin.accent;
+      for (const dx of [-0.14, 0.02, 0.15]) {
+        ctx.beginPath();
+        ctx.moveTo(headX + dx - 0.05, headY - R);
+        ctx.lineTo(headX + dx, headY - R - 0.09);
+        ctx.lineTo(headX + dx + 0.05, headY - R);
         ctx.closePath();
         ctx.fill();
         ctx.stroke();
       }
       break;
     }
-    case 'bun': {
-      ctx.fillStyle = skin.hair;
+    case 'wrap': {
+      // keffiyeh cloth over the head + black agal cords + trailing tail
+      ctx.fillStyle = skin.primary;
+      ctx.strokeStyle = OUTLINE;
+      ctx.lineWidth = 0.036;
+      ctx.beginPath();
+      ctx.arc(headX, headY - 0.03, R + 0.055, Math.PI * 0.86, Math.PI * 2.14);
+      ctx.quadraticCurveTo(headX + px(0.1), headY - R + 0.02, headX - px(0.14), headY - R + 0.03);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      // cloth folds
+      ctx.strokeStyle = rgba('#0c1026', 0.22);
+      ctx.lineWidth = 0.028;
+      ctx.beginPath();
+      ctx.moveTo(headX - 0.1, headY - R - 0.01);
+      ctx.quadraticCurveTo(headX + 0.05, headY - R - 0.05, headX + 0.17, headY - 0.07);
+      ctx.moveTo(headX - 0.18, headY - 0.08);
+      ctx.quadraticCurveTo(headX - 0.1, headY - 0.17, headX + 0.02, headY - R - 0.01);
+      ctx.stroke();
+      // agal (double black cord)
+      ctx.strokeStyle = '#14161F';
+      ctx.lineWidth = 0.05;
+      ctx.lineCap = 'round';
+      for (const dy of [0.0, 0.06]) {
+        ctx.beginPath();
+        ctx.ellipse(headX, headY - R - 0.02 + dy, R + 0.035, 0.075, 0, Math.PI * 1.04, Math.PI * 1.96);
+        ctx.stroke();
+      }
+      ctx.strokeStyle = 'rgba(255,255,255,0.16)';
+      ctx.lineWidth = 0.016;
+      ctx.beginPath();
+      ctx.ellipse(headX, headY - R - 0.022, R + 0.035, 0.072, 0, Math.PI * 1.1, Math.PI * 1.6);
+      ctx.stroke();
+      // tail end
+      ctx.fillStyle = shade(skin.primary, -0.06);
       ctx.strokeStyle = OUTLINE;
       ctx.lineWidth = 0.03;
+      const wig = Math.sin(o.time * 6 + o.phase) * 0.03;
       ctx.beginPath();
-      ctx.arc(headX - px(0.09), headY - R - 0.07, 0.115, 0, Math.PI * 2);
+      ctx.moveTo(headX - px(0.22), headY - 0.02);
+      ctx.quadraticCurveTo(headX - px(0.34), headY + 0.1 + wig, headX - px(0.3), headY + 0.26 + wig);
+      ctx.lineTo(headX - px(0.19), headY + 0.2);
+      ctx.quadraticCurveTo(headX - px(0.22), headY + 0.08, headX - px(0.15), headY - 0.02);
+      ctx.closePath();
       ctx.fill();
       ctx.stroke();
       ctx.strokeStyle = skin.accent;
-      ctx.lineWidth = 0.045;
+      ctx.lineWidth = 0.035;
       ctx.beginPath();
-      ctx.arc(headX - px(0.075), headY - R - 0.02, 0.075, Math.PI * 1.1, Math.PI * 1.9);
+      ctx.moveTo(headX - px(0.31), headY + 0.2 + wig);
+      ctx.lineTo(headX - px(0.225), headY + 0.165);
       ctx.stroke();
       break;
     }
     default:
       break;
+  }
+
+  // ── glowing visor (obscures the eyes; fades when the hero faces away) ──
+  const faceVis = Math.max(0, Math.min(1, (frontness + 0.62) / 0.5));
+  if (faceVis > 0.02) {
+    ctx.save();
+    ctx.globalAlpha *= faceVis;
+    const vx = headX + px(0.02) * (0.4 + 0.6 * Math.max(0, frontness));
+    const vw = 0.365;
+    const vh = 0.118;
+    const vy = headY - 0.072;
+    roundRect(ctx, vx - vw / 2, vy, vw, vh, 0.056);
+    const vg = ctx.createLinearGradient(vx - vw / 2, vy, vx + vw / 2, vy + vh);
+    vg.addColorStop(0, shade(skin.visor, 0.32));
+    vg.addColorStop(0.45, skin.visor);
+    vg.addColorStop(1, shade(skin.visor, -0.32));
+    ctx.fillStyle = vg;
+    ctx.fill();
+    ctx.strokeStyle = OUTLINE;
+    ctx.lineWidth = 0.036;
+    ctx.stroke();
+    // glossy reflection
+    ctx.fillStyle = 'rgba(255,255,255,0.55)';
+    roundRect(ctx, vx - vw / 2 + 0.045, vy + 0.022, vw * 0.42, 0.024, 0.011);
+    ctx.fill();
+    // scan line shimmer
+    const shimmer = (Math.sin(o.time * 2.2 + o.x) + 1) / 2;
+    ctx.fillStyle = `rgba(255,255,255,${0.16 + shimmer * 0.14})`;
+    roundRect(ctx, vx - vw / 2 + 0.05 + shimmer * vw * 0.5, vy + vh - 0.036, vw * 0.22, 0.016, 0.008);
+    ctx.fill();
+    // temple hinge
+    ctx.fillStyle = shade(skin.primary, -0.1);
+    roundRect(ctx, vx - vw / 2 - 0.035, vy + 0.02, 0.055, 0.078, 0.02);
+    ctx.fill();
+    ctx.strokeStyle = OUTLINE;
+    ctx.lineWidth = 0.028;
+    ctx.stroke();
+    ctx.restore();
   }
 
   // front arm + hand
@@ -521,6 +655,10 @@ export function drawCharacter2D(ctx: C2D, o: CharRenderOpts): void {
     ctx.beginPath();
     ctx.arc(hx, hy, 0.085 * pose.reach, 0, Math.PI * 2);
     ctx.fill();
+    ctx.fillStyle = rgba(skin.visor, 0.5 * pose.reach);
+    ctx.beginPath();
+    ctx.arc(hx, hy, 0.14 * pose.reach, 0, Math.PI * 2);
+    ctx.fill();
   }
 
   // hit flash silhouette
@@ -531,7 +669,7 @@ export function drawCharacter2D(ctx: C2D, o: CharRenderOpts): void {
     roundRect(ctx, torsoX, torsoY, torsoW, torsoH, 0.12);
     ctx.fill();
     ctx.beginPath();
-    ctx.arc(headX, headY, R + 0.02, 0, Math.PI * 2);
+    ctx.arc(headX, headY, R + 0.05, 0, Math.PI * 2);
     ctx.fill();
     ctx.restore();
   }
@@ -610,16 +748,17 @@ export function paintAvatar(canvas: HTMLCanvasElement, skinId: string, teamColor
   if (!ctx) return;
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.clearRect(0, 0, cssW, cssH);
-  // soft pedestal glow
   const skin = getSkin(skinId);
   const grad = ctx.createRadialGradient(cssW / 2, cssH * 0.78, 4, cssW / 2, cssH * 0.78, cssW * 0.46);
   grad.addColorStop(0, rgba(teamColor || skin.accent, 0.3));
   grad.addColorStop(1, 'rgba(0,0,0,0)');
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, cssW, cssH);
+  // gentle idle sway + tiny bob so avatars feel alive
   const scale = cssW / 1.82;
+  const bobY = Math.sin(time * 2.2) * cssH * 0.012;
   ctx.save();
-  ctx.translate(cssW / 2, cssH * 0.93);
+  ctx.translate(cssW / 2, cssH * 0.93 + bobY);
   ctx.scale(scale, scale);
   drawCharacter2D(ctx, {
     x: 0,

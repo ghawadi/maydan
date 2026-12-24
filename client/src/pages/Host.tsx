@@ -4,7 +4,7 @@ import { api } from '../lib/api';
 import { useI18n } from '../lib/i18n';
 import { GAMES } from '../../../shared/games';
 import type { CustomGame, GameMeta, Quiz } from '../../../shared/types';
-import { GameIcon, Logo, Spinner } from '../components/ui';
+import { GameIcon, Logo, Spinner, ThemeToggle } from '../components/ui';
 import { cx } from '../lib/utils';
 import { sfx } from '../lib/sfx';
 
@@ -13,7 +13,7 @@ const NO_TARGET = new Set(['royale', 'lava', 'fuse', 'sprint']);
 export default function Host() {
   const { t, pick, lang, toggleLang } = useI18n();
   const nav = useNavigate();
-  const loc = useLocation() as { state?: { gameId?: string } | null };
+  const loc = useLocation() as { state?: { gameId?: string; quizId?: string } | null };
   const [quizzes, setQuizzes] = useState<Quiz[] | null>(null);
   const [customs, setCustoms] = useState<CustomGame[]>([]);
   const [quizId, setQuizId] = useState('');
@@ -21,6 +21,8 @@ export default function Host() {
   const [teams, setTeams] = useState(true);
   const [target, setTarget] = useState(25);
   const [minutes, setMinutes] = useState(4);
+  const [bots, setBots] = useState(0);
+  const [botLevel, setBotLevel] = useState(1);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
@@ -60,8 +62,9 @@ export default function Host() {
         setQuizzes(q.quizzes);
         setCustoms(c.games);
         if (q.quizzes.length) {
+          const presetQuiz = loc.state?.quizId;
           const fromStorage = sessionStorage.getItem('maydan_host_quiz');
-          const pickQ = q.quizzes.find((x) => x.id === fromStorage) || q.quizzes[0];
+          const pickQ = q.quizzes.find((x) => x.id === presetQuiz) || q.quizzes.find((x) => x.id === fromStorage) || q.quizzes[0];
           setQuizId(pickQ.id);
         }
         const preset = loc.state?.gameId;
@@ -108,7 +111,17 @@ export default function Host() {
       sessionStorage.setItem('maydan_host_quiz', quizId);
       sessionStorage.setItem('maydan_host_game', gameId);
       const res = await api<{ code: string }>('/rooms', {
-        body: { quizId, gameId },
+        body: {
+          quizId,
+          gameId,
+          settings: {
+            teams: game.teams === 'optional' ? teams : undefined,
+            target,
+            durationSec: minutes * 60,
+            bots,
+            botLevel,
+          },
+        },
       });
       sfx.play('join');
       nav(`/room/${res.code}`);
@@ -130,6 +143,7 @@ export default function Host() {
           <Logo />
         </Link>
         <div className="row gap-sm">
+          <ThemeToggle />
           <button className="lang-btn" onClick={toggleLang}>
             {lang === 'en' ? 'العربية' : 'English'}
           </button>
@@ -294,6 +308,34 @@ export default function Host() {
                       <button onClick={() => setMinutes((v) => Math.min(15, v + 1))}>+</button>
                     </div>
                   </div>
+                  <div className="setting-row">
+                    <div>
+                      <strong>{t('host.bots')}</strong>
+                      <p className="muted small">{t('host.botsHint')}</p>
+                    </div>
+                    <div className="num-step">
+                      <button type="button" onClick={() => setBots((v) => Math.max(0, v - 1))}>−</button>
+                      <input type="number" value={bots} min={0} max={12} onChange={(e) => setBots(Math.max(0, Math.min(12, Number(e.target.value) || 0)))} />
+                      <button type="button" onClick={() => setBots((v) => Math.min(12, v + 1))}>+</button>
+                    </div>
+                  </div>
+                  <div className="setting-row">
+                    <div>
+                      <strong>{t('host.botLevel')}</strong>
+                      <p className="muted small">{botLevel === 0 ? t('lobby.botEasy') : botLevel === 1 ? t('lobby.botNormal') : t('lobby.botHard')}</p>
+                    </div>
+                    <div className="seg sm">
+                      {[
+                        { lv: 0, label: t('lobby.botEasy') },
+                        { lv: 1, label: t('lobby.botNormal') },
+                        { lv: 2, label: t('lobby.botHard') },
+                      ].map((b) => (
+                        <button key={b.lv} type="button" className={botLevel === b.lv ? 'active' : ''} onClick={() => setBotLevel(b.lv)}>
+                          {b.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
                 </div>
               </section>
             </div>
@@ -331,6 +373,14 @@ export default function Host() {
                   <div>
                     <dt>{t('host.duration')}</dt>
                     <dd>{t('host.durationMinutes', { n: minutes })}</dd>
+                  </div>
+                  <div>
+                    <dt>{t('host.bots')}</dt>
+                    <dd>
+                      {bots > 0
+                        ? `${t('host.botsCount', { n: bots })} · ${botLevel === 0 ? t('lobby.botEasy') : botLevel === 1 ? t('lobby.botNormal') : t('lobby.botHard')}`
+                        : t('common.none')}
+                    </dd>
                   </div>
                 </dl>
                 {error && <div className="form-error">{error}</div>}

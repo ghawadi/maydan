@@ -3,7 +3,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../lib/auth';
 import { useI18n } from '../lib/i18n';
 import { errCode } from '../lib/api';
-import { Logo, Spinner } from '../components/ui';
+import { Logo, Spinner, ThemeToggle } from '../components/ui';
 import { sfx } from '../lib/sfx';
 
 export default function Auth() {
@@ -80,10 +80,13 @@ export default function Auth() {
         <span className="blob b1" />
         <span className="blob b2" />
       </div>
-      <div className="auth-card">
+      <div className="auth-top">
         <Link to="/" className="brand-link auth-brand">
           <Logo />
         </Link>
+        <ThemeToggle />
+      </div>
+      <div className="auth-card">
         <h1>{mode === 'login' ? t('auth.welcomeBack') : t('auth.createTitle')}</h1>
         <p className="muted">{mode === 'login' ? t('auth.welcomeSub') : t('auth.createSub')}</p>
         <form onSubmit={submit} className="stack-lg">

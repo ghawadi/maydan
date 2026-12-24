@@ -3,6 +3,7 @@ import type { Store } from './db';
 import type { RoomManager } from './rooms';
 import type { GameMeta, Lang, Question } from '../shared/types';
 import { validateCustomCode } from './custom';
+import { MAX_BOTS, MAX_PLAYERS } from '../shared/types';
 import { getGame } from '../shared/games';
 
 export interface AuthedRequest extends Request {
@@ -258,7 +259,17 @@ export function createApi(store: Store, rooms: RoomManager): Router {
     const game = store.resolveGame(gameId, req.user!.id);
     if (!game) return res.status(404).json({ error: 'game_not_found' });
     const room = rooms.createRoom(req.user!.id, req.user!.name, quiz, game);
-    return res.json({ code: room.code, room: { code: room.code, phase: room.phase, gameId: room.gameId } });
+    // host defaults chosen on the /host page: format, target, time limit, bots
+    const raw = (req.body?.settings && typeof req.body.settings === 'object' ? req.body.settings : {}) as Record<string, unknown>;
+    const patch: { teams?: boolean; target?: number; durationSec?: number } = {};
+    if (typeof raw.teams === 'boolean') patch.teams = raw.teams;
+    if (Number.isFinite(Number(raw.target))) patch.target = Number(raw.target);
+    if (Number.isFinite(Number(raw.durationSec))) patch.durationSec = Number(raw.durationSec);
+    if (Object.keys(patch).length) room.hostSetSettings(patch);
+    const botCount = Math.max(0, Math.min(MAX_BOTS, Math.round(Number(raw.bots ?? 0) || 0)));
+    const botLevel = Math.max(0, Math.min(2, Math.round(Number(raw.botLevel ?? 1) || 0)));
+    for (let i = 0; i < botCount && room.playersMap.size < MAX_PLAYERS; i++) room.hostAddBot(botLevel);
+    return res.json({ code: room.code, room: { code: room.code, phase: room.phase, gameId: room.gameId, bots: botCount } });
   });
 
   r.get('/rooms/:code', (req, res) => {

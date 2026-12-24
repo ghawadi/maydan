@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom';
 import { GAMES } from '../../../shared/games';
 import { useI18n } from '../lib/i18n';
 import { useAuth } from '../lib/auth';
-import { CharacterAvatar, GameIcon, Logo } from '../components/ui';
+import { CharacterAvatar, GameIcon, Logo, ThemeToggle } from '../components/ui';
 import { SKINS } from '../../../shared/characters';
 import { fxText } from '../game/types';
 
@@ -20,6 +20,7 @@ function TopBar() {
         <a href="#how">{t('landing.howTitle')}</a>
       </nav>
       <div className="landing-nav-actions">
+        <ThemeToggle />
         <button className="lang-btn" onClick={toggleLang} aria-label={t('common.language')}>
           {lang === 'en' ? 'العربية' : 'English'}
         </button>
@@ -143,11 +144,11 @@ export default function Landing() {
               </div>
               <dl className="hero-stats">
                 <div>
-                  <dt>11</dt>
+                  <dt>12</dt>
                   <dd>{t('landing.statGames')}</dd>
                 </div>
                 <div>
-                  <dt>5</dt>
+                  <dt>6</dt>
                   <dd>{t('landing.statUnique')}</dd>
                 </div>
                 <div>

@@ -6,6 +6,7 @@ import { api } from '../lib/api';
 import { sfx } from '../lib/sfx';
 import { RoomClient, type HudView, type UiPlayer, type UiState } from '../game/roomClient';
 import { CharacterAvatar, GameIcon, Logo, Modal, Spinner, useToast } from '../components/ui';
+import { QrCanvas } from '../components/Qr';
 import { GAMES, getGame } from '../../../shared/games';
 import { TEAM_COLORS, ST_BOOST, ST_RAPID, ST_SHIELD, ST_SUPER } from '../../../shared/types';
 import type { ClientQuestion, CustomGame, GameMeta, Quiz, RoomMeta } from '../../../shared/types';
@@ -387,7 +388,7 @@ function Objective({ meta, hud, t, pick }: { meta: RoomMeta; hud: HudView; t: (k
       );
     }
   } else {
-    // FFA score modes: snowbrawl, knockback, fuse
+    // FFA score modes: snowbrawl, knockback, fuse, overdrive
     main = (
       <div className="top3">
         {players.slice(0, 3).map((p, i) => (
@@ -396,6 +397,15 @@ function Objective({ meta, hud, t, pick }: { meta: RoomMeta; hud: HudView; t: (k
             {p.name} <b>{roundScore(p.score)}</b>
           </span>
         ))}
+      </div>
+    );
+  }
+
+  if (id === 'knockback' && mode.island) {
+    const isl = mode.island;
+    sub = (
+      <div className={cx('obj-note', isl.phase === 'shrink' && 'pulse-soft')}>
+        {isl.phase === 'shrink' ? t('hud.islandShrink') : t('hud.islandShrinkIn', { n: Math.ceil(isl.timer || 0) })}
       </div>
     );
   }
@@ -416,7 +426,7 @@ function Objective({ meta, hud, t, pick }: { meta: RoomMeta; hud: HudView; t: (k
 
 function FocusCard({ hud, meta, t }: { hud: HudView; meta: RoomMeta; t: (k: string, v?: any) => string }) {
   if (!hud.focusId) return null;
-  const skin = hud.focusSkin || 'nova';
+  const skin = hud.focusSkin || 'omar';
   const teamColor = meta.settings.teams && meta.game.teams !== 'none' && (hud.focusTeam === 0 || hud.focusTeam === 1) ? TEAMS[hud.focusTeam] : null;
   const hpPct = Math.max(0, Math.min(100, (hud.hp / Math.max(1, hud.maxHp)) * 100));
   const sup = Math.max(0, Math.min(100, hud.sup));
@@ -614,6 +624,15 @@ function LobbyHostPanel({ rt, ui, t, pick }: { rt: RoomClient; ui: UiState; t: (
   const showTarget = !NO_TARGET.has(meta.gameId) || game.custom;
   const humanCount = meta.players.filter((p) => !p.isBot).length;
   const botCount = meta.players.filter((p) => p.isBot).length;
+  const [linkCopied, setLinkCopied] = useState(false);
+  const joinUrl = typeof window !== 'undefined' ? `${window.location.origin}/join/${meta.code}` : '';
+  const copyLink = async () => {
+    if (await copyText(joinUrl)) {
+      setLinkCopied(true);
+      sfx.play('ui');
+      setTimeout(() => setLinkCopied(false), 1700);
+    }
+  };
 
   const setTarget = (v: number) => void rt.hostEmit('host:setSettings', { settings: { target: Math.max(1, Math.min(500, v)) } });
   const setMins = (v: number) => void rt.hostEmit('host:setSettings', { settings: { durationSec: Math.max(1, Math.min(15, v)) * 60 } });
@@ -654,6 +673,20 @@ function LobbyHostPanel({ rt, ui, t, pick }: { rt: RoomClient; ui: UiState; t: (
             {game.unique && <span className="pill pill-unique">{t('landing.unique')}</span>}
             <span className="pill">{teamsOn ? t('lobby.teams') : t('lobby.ffa')}</span>
           </div>
+        </div>
+      </div>
+
+      <div className="lp-invite">
+        <div className="lp-qr">
+          <QrCanvas text={joinUrl} size={132} />
+        </div>
+        <div className="lp-invite-info">
+          <span className="lp-label">{t('lobby.scanJoin')}</span>
+          <span className="lp-url" dir="ltr">{joinUrl.replace(/^https?:\/\//, '')}</span>
+          <span className="tiny muted">{t('lobby.qrHint')}</span>
+          <button type="button" className="btn btn-outline btn-xs" onClick={copyLink}>
+            {linkCopied ? t('lobby.linkCopied') : t('lobby.joinLink')}
+          </button>
         </div>
       </div>
 
@@ -761,7 +794,7 @@ function LobbyHostPanel({ rt, ui, t, pick }: { rt: RoomClient; ui: UiState; t: (
             </button>
           ))}
         </div>
-        <span className="tiny muted">{botCount} {t('lobby.addBot').toLowerCase()} · {t('lobby.startHint')}</span>
+        <span className="tiny muted">{botCount > 0 ? t('lobby.botCount', { n: botCount }) : t('lobby.addBot')} · {t('lobby.startHint')}</span>
       </div>
 
       {!ui.pid && (
@@ -857,7 +890,7 @@ export default function Room() {
       const st = loc.state;
       const name = (st?.name || stored?.name || '').trim();
       if (!name) return null;
-      const skin = st?.skin || stored?.skin || 'nova';
+      const skin = st?.skin || stored?.skin || 'omar';
       return { name: name.slice(0, 16), skin, key: playerKeyFor(upper) };
     };
 
@@ -1192,7 +1225,7 @@ export default function Room() {
               ) : (
                 <div className="lobby-player-card glass">
                   <div className="lpc-hero">
-                    <CharacterAvatar skin={meta.players.find((p) => p.id === ui.pid)?.skin || 'nova'} size={64} animated />
+                    <CharacterAvatar skin={meta.players.find((p) => p.id === ui.pid)?.skin || 'omar'} size={64} animated />
                   </div>
                   <div className="lpc-main">
                     <strong>{meta.players.find((p) => p.id === ui.pid)?.name || ''}</strong>

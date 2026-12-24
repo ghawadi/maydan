@@ -393,6 +393,11 @@ export class Renderer2D implements Renderer {
           this.ring(x, y, 'rgba(255,255,255,0.6)', 1, (ev.v || 12) * 0.96, 0.8, 0.08);
           this.shakeFor(x, y, 0.3);
           break;
+        case 'shrink':
+          this.ring(x, y, '#FF9E7A', 0.5, ev.v || 10, 0.9, 0.2);
+          this.ring(x, y, 'rgba(255,255,255,0.75)', 0.3, (ev.v || 10) * 0.95, 0.8, 0.08);
+          this.shakeFor(x, y, 0.35);
+          break;
         case 'lava':
           this.shakeFor(undefined, undefined, 0.45);
           break;
@@ -452,8 +457,8 @@ export class Renderer2D implements Renderer {
       const aspect = this.W / this.H;
       const z = aspect < 1.1 ? Math.min(this.W / 10.6, this.H / 15.5) : Math.min(this.W / 22.5, this.H / 13.5);
       targetZoom = Math.max(27, Math.min(70, z));
-      tx = f.x + Math.max(-1.2, Math.min(1.2, f.vx * 0.22));
-      ty = f.y + Math.max(-1.2, Math.min(1.2, f.vy * 0.22)) - 0.25;
+      tx = f.x + Math.max(-0.9, Math.min(0.9, f.vx * 0.16));
+      ty = f.y + Math.max(-0.9, Math.min(0.9, f.vy * 0.16)) - 0.25;
     }
     if (!this.camInit) {
       this.cam.x = tx;
@@ -461,8 +466,8 @@ export class Renderer2D implements Renderer {
       this.cam.zoom = targetZoom;
       this.camInit = true;
     } else {
-      const k = 1 - Math.exp(-dt * 7.5);
-      this.cam.zoom += (targetZoom - this.cam.zoom) * (1 - Math.exp(-dt * 5));
+      const k = 1 - Math.exp(-dt * 11);
+      this.cam.zoom += (targetZoom - this.cam.zoom) * (1 - Math.exp(-dt * 6));
       // keep camera inside the map when zoomed in
       const hw = this.W / (2 * this.cam.zoom);
       const hh = this.H / (2 * this.cam.zoom);
@@ -1713,6 +1718,71 @@ export class Renderer2D implements Renderer {
       ctx.strokeStyle = 'rgba(255,255,255,0.5)';
       ctx.lineWidth = 0.04;
       ctx.strokeRect(s.x0 + 0.1, s.y0 + 0.1, s.x1 - s.x0 - 0.2, s.y1 - s.y0 - 0.2);
+      ctx.restore();
+    }
+    // Knockback — the sky island dissolves inward over time
+    if (mode.island) {
+      const s = mode.island;
+      const r = Math.max(0.5, s.r);
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(viewL, viewT, viewR - viewL, viewB - viewT);
+      ctx.arc(s.x, s.y, r, 0, Math.PI * 2, true);
+      const g = ctx.createLinearGradient(viewL, viewT, viewL, viewB);
+      g.addColorStop(0, '#2B1B5A');
+      g.addColorStop(0.55, '#7A4B8A');
+      g.addColorStop(1, '#FF8F6B');
+      ctx.fillStyle = g;
+      ctx.globalAlpha = 0.9;
+      ctx.fill('evenodd');
+      ctx.globalAlpha = 1;
+      ctx.save();
+      ctx.clip('evenodd');
+      for (let i = 0; i < 18; i++) {
+        const a = i * 2.4 + time * (0.25 + (i % 3) * 0.08);
+        const rr = r + 1.6 + (i % 4) * 0.9 + Math.sin(time * 0.8 + i) * 0.3;
+        const bx = s.x + Math.cos(a) * rr;
+        const by = s.y + Math.sin(a) * rr;
+        const sz = 2.2 + (i % 3) * 0.8;
+        ctx.fillStyle = `rgba(255,255,255,${0.13 + (i % 3) * 0.04})`;
+        ctx.beginPath();
+        ctx.ellipse(bx, by, sz, sz * 0.42, a, 0, Math.PI * 2);
+        ctx.ellipse(bx + Math.cos(a + 1.4) * sz * 0.6, by + Math.sin(a + 1.4) * sz * 0.6, sz * 0.65, sz * 0.32, a, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+      const eg = ctx.createRadialGradient(s.x, s.y, r * 0.78, s.x, s.y, r);
+      eg.addColorStop(0, 'rgba(255,143,107,0)');
+      eg.addColorStop(1, 'rgba(255,143,107,0.35)');
+      ctx.fillStyle = eg;
+      ctx.beginPath();
+      ctx.arc(s.x, s.y, r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(255,255,255,0.95)';
+      ctx.lineWidth = 0.14;
+      ctx.shadowColor = '#FFE9A8';
+      ctx.shadowBlur = 16;
+      ctx.beginPath();
+      ctx.arc(s.x, s.y, r, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.shadowBlur = 0;
+      ctx.strokeStyle = s.phase === 'shrink' ? '#FFB08A' : 'rgba(255,255,255,0.65)';
+      ctx.lineWidth = 0.08;
+      ctx.setLineDash([0.5, 0.4]);
+      ctx.lineDashOffset = -time * 1.6;
+      ctx.beginPath();
+      ctx.arc(s.x, s.y, Math.max(0.2, r - 0.22), 0, Math.PI * 2);
+      ctx.stroke();
+      if (s.nextR && s.nextR < r - 0.15) {
+        ctx.strokeStyle = 'rgba(255,255,255,0.85)';
+        ctx.lineWidth = 0.09;
+        ctx.setLineDash([0.35, 0.3]);
+        ctx.lineDashOffset = time * 1.2;
+        ctx.beginPath();
+        ctx.arc(s.x, s.y, s.nextR, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      ctx.setLineDash([]);
       ctx.restore();
     }
     void map;

@@ -1,6 +1,8 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { paintAvatar } from '../game/character2d';
 import { cx } from '../lib/utils';
+import { useTheme } from '../lib/theme';
+import { useI18n } from '../lib/i18n';
 
 // ─── Logo ───────────────────────────────────────────────────────────────────
 
@@ -9,18 +11,23 @@ export function Logo({ compact = false }: { compact?: boolean }) {
     <span className="logo">
       <svg className="logo-mark" viewBox="0 0 40 40" aria-hidden="true">
         <defs>
-          <linearGradient id="mkm" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0" stopColor="#2BE3A4" />
-            <stop offset="1" stopColor="#4DC3FF" />
+          <linearGradient id="mk-grad" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stopColor="#7C5CFF" />
+            <stop offset="0.52" stopColor="#4DC3FF" />
+            <stop offset="1" stopColor="#2BE3A4" />
           </linearGradient>
         </defs>
-        <rect x="2" y="2" width="36" height="36" rx="11" fill="url(#mkm)" />
-        <path d="M10 28V13.5l6.2 8 3.8-8 3.8 8 6.2-8V28" fill="none" stroke="#07131F" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round" />
-        <circle cx="30.5" cy="10.5" r="2.6" fill="#07131F" />
+        <rect x="2" y="2" width="36" height="36" rx="12" fill="url(#mk-grad)" />
+        <path d="M20 6.6c1.5 6.6 5.2 10.3 12.2 13.4C25.2 23.1 21.5 26.8 20 33.4 18.5 26.8 14.8 23.1 7.8 20 14.8 16.9 18.5 13.2 20 6.6Z" fill="#071226" />
+        <path d="M20 15.4c.5 2.3 1.9 3.7 4.4 4.6-2.5.9-3.9 2.3-4.4 4.6-.5-2.3-1.9-3.7-4.4-4.6 2.5-.9 3.9-2.3 4.4-4.6Z" fill="#F4F7FF" opacity=".92" />
+        <circle cx="30.4" cy="10.4" r="2.2" fill="#FF5D73" />
       </svg>
       {!compact && (
         <span className="logo-word">
-          maydan<span className="logo-dot">.</span>
+          Maydan
+          <svg className="logo-spark" viewBox="0 0 12 12" aria-hidden="true">
+            <path d="M6 0.6c.5 2.8 2.1 4.4 5.4 5.4C8.1 7 6.5 8.6 6 11.4 5.5 8.6 3.9 7 .6 6 3.9 5 5.5 3.4 6 .6Z" fill="currentColor" />
+          </svg>
         </span>
       )}
     </span>
@@ -107,6 +114,12 @@ const ICON_PATHS: Record<string, ReactNode> = {
       <path d="M6 41c9-17 21-25 33-27" opacity=".45" />
       <path d="M34 20V8M34 9h8v6h-8M34 15h7v5h-7" fill="currentColor" fillOpacity=".2" />
       <path d="M8 22h8M5 28h8" />
+    </>
+  ),
+  bolt: (
+    <>
+      <path d="M27 5L11 27h10l-4 16 18-23H25l2-15z" fill="currentColor" fillOpacity=".22" />
+      <circle cx="38" cy="9" r="2.4" fill="currentColor" stroke="none" />
     </>
   ),
   code: (
@@ -274,10 +287,33 @@ export function Badge({ children, tone = 'default' }: { children: ReactNode; ton
   return <span className={cx('badge', `badge-${tone}`)}>{children}</span>;
 }
 
-export function LangToggle() {
-  return null;
-}
-
 export function TeamName({ team, t }: { team: number; t: (k: string) => string }) {
   return <>{team === 0 ? t('hud.teamA') : t('hud.teamB')}</>;
+}
+
+// ─── Theme toggle (dark / light) ────────────────────────────────────────────
+
+export function ThemeToggle({ className }: { className?: string }) {
+  const { theme, toggleTheme } = useTheme();
+  const { t } = useI18n();
+  return (
+    <button
+      type="button"
+      className={cx('icon-btn theme-toggle', className)}
+      onClick={toggleTheme}
+      title={theme === 'dark' ? t('theme.toLight') : t('theme.toDark')}
+      aria-label={theme === 'dark' ? t('theme.toLight') : t('theme.toDark')}
+    >
+      {theme === 'dark' ? (
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="4.2" />
+          <path d="M12 2.5v2.4M12 19.1v2.4M2.5 12h2.4M19.1 12h2.4M5.2 5.2l1.7 1.7M17.1 17.1l1.7 1.7M18.8 5.2l-1.7 1.7M6.9 17.1l-1.7 1.7" />
+        </svg>
+      ) : (
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="M20.5 14.2A8.6 8.6 0 0 1 9.8 3.5a8.6 8.6 0 1 0 10.7 10.7z" />
+        </svg>
+      )}
+    </button>
+  );
 }

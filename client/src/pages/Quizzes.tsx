@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { api } from '../lib/api';
 import { useI18n } from '../lib/i18n';
 import { fmtDate } from '../lib/utils';
@@ -129,6 +129,9 @@ export default function Quizzes() {
                 </div>
               </button>
               <div className="quiz-actions">
+                <Link to="/host" state={{ quizId: q.id }} className="btn btn-primary btn-sm">
+                  ▶ {t('quiz.host')}
+                </Link>
                 <button className="btn btn-ghost btn-sm" onClick={() => duplicate(q.id)}>
                   {t('quiz.duplicate')}
                 </button>

@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { NavLink, Outlet, Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../lib/auth';
 import { useI18n } from '../lib/i18n';
-import { Logo, CharacterAvatar } from '../components/ui';
+import { Logo, CharacterAvatar, ThemeToggle } from '../components/ui';
 import { cx } from '../lib/utils';
 import { sfx } from '../lib/sfx';
 
@@ -154,6 +154,7 @@ export default function AppShell() {
             <Logo compact />
           </Link>
           <div className="topbar-spacer" />
+          <ThemeToggle />
           <button className="lang-btn" onClick={toggleLang}>
             {lang === 'en' ? 'العربية' : 'English'}
           </button>

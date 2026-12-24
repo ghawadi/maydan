@@ -586,6 +586,7 @@ export function generateMap(gameId: string, seed: string, customCfg?: CustomMapC
   const rng = mulberry32(seedNum);
   if (gameId === 'sprint') return genSprint(seedNum);
   if (gameId === 'skyball') return genSkyball(seedNum);
+  if (gameId === 'overdrive') return genOverdrive(seedNum);
   if (gameId === 'crown') return genCrown3D(seedNum);
   if (gameId === 'knockback') return genKnockback(seedNum);
   if (gameId === 'heist') return genHeist(seedNum);
@@ -637,6 +638,36 @@ export function generateMap(gameId: string, seed: string, customCfg?: CustomMapC
   // snowbrawl / fuse share a similar arena shape
   const isFuse = gameId === 'fuse';
   return genSnow(isFuse ? 'fuse' : 'snowbrawl', seedNum);
+}
+
+function genOverdrive(seedNum: number): MapData {
+  const rng = mulberry32(seedNum);
+  const cols = 40;
+  const rows = 27;
+  const reserved = [
+    { x: 3.2, y: rows / 2, r: 2.6 },
+    { x: cols - 3.2, y: rows / 2, r: 2.6 },
+  ];
+  const a = buildArena(
+    {
+      cols,
+      rows,
+      tile: 1,
+      theme: 'foundry',
+      engine: '2d',
+      clusters: 28,
+      sym: 'rot',
+      centerClear: 3,
+      border: 1,
+      reserved,
+      maxSize: 3,
+    },
+    rng,
+  );
+  const tm = teamSpawns(a, rng, 8);
+  const ffa = ffaSpawns(a, rng, 12, 0.36);
+  const inter = placeInteractives(a, rng, { boost: 5, jumppad: 3, tpPairs: 1, heal: 2 }, [...tm.cells, ...ffa.cells], { avoidCenter: 0 });
+  return finalizeArena(a, [...tm.spawns, ...ffa.spawns], inter, {});
 }
 
 function genSnow(gameId: string, seedNum: number): MapData {

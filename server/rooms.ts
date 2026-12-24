@@ -114,7 +114,8 @@ export class Room {
   lastModeSnap: Record<string, any> = {};
   lastSnap: Snapshot | null = null;
   destroyed = false;
-  private loopTimer: NodeJS.Timeout | null = null;
+  private tickTimer: NodeJS.Timeout | null = null;
+  private nextTickAt = 0;
 
   constructor(manager: RoomManager, hostId: string, hostName: string, quiz: Quiz, game: GameMeta) {
     this.manager = manager;
@@ -133,7 +134,27 @@ export class Room {
     };
     this.refreshClientQuestions();
     this.setupFreshMap();
-    this.loopTimer = setInterval(() => this.loop(), 1000 / TICK_RATE);
+    this.nextTickAt = performance.now() + 1000 / TICK_RATE;
+    this.scheduleTick();
+  }
+
+  /** Drift-corrected fixed-step scheduler (keeps the 30 Hz simulation accurate). */
+  private scheduleTick(): void {
+    if (this.destroyed) return;
+    const delay = Math.max(0, this.nextTickAt - performance.now());
+    this.tickTimer = setTimeout(() => {
+      if (this.destroyed) return;
+      const ms = 1000 / TICK_RATE;
+      const now = performance.now();
+      let steps = 0;
+      while (now >= this.nextTickAt - 0.5 && steps < 3) {
+        this.nextTickAt += ms;
+        steps++;
+        this.loop();
+      }
+      if (performance.now() - this.nextTickAt > 250) this.nextTickAt = performance.now() + ms;
+      this.scheduleTick();
+    }, delay);
   }
 
   // ─── setup helpers ────────────────────────────────────────────────────────
@@ -466,7 +487,7 @@ export class Room {
         return { ok: true };
       }
     }
-    const p = new ServerPlayer(this.hostName || 'Host', 'nova', false);
+    const p = new ServerPlayer(this.hostName || 'Host', 'omar', false);
     p.id = this.newId('p');
     p.key = `host:${this.hostId}`;
     p.isHost = true;
@@ -969,8 +990,8 @@ export class Room {
   destroy(): void {
     if (this.destroyed) return;
     this.destroyed = true;
-    if (this.loopTimer) clearInterval(this.loopTimer);
-    this.loopTimer = null;
+    if (this.tickTimer) clearTimeout(this.tickTimer);
+    this.tickTimer = null;
     this.io.to(this.code).emit('room:closed');
     this.manager.rooms.delete(this.code);
   }

@@ -8,6 +8,7 @@ import { royaleFactory } from './royale';
 import { lavaFactory } from './lava';
 import { heistFactory } from './heist';
 import { fuseFactory } from './fuse';
+import { overdriveFactory } from './overdrive';
 import { crownFactory } from './crown';
 import { skyballFactory } from './skyball';
 import { sprintFactory } from './sprint';
@@ -21,6 +22,7 @@ const FACTORIES: Record<string, (room: Room) => ModeInstance> = {
   lava: lavaFactory,
   heist: heistFactory,
   fuse: fuseFactory,
+  overdrive: overdriveFactory,
   crown: crownFactory,
   skyball: skyballFactory,
   sprint: sprintFactory,

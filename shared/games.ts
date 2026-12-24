@@ -1,8 +1,8 @@
 import type { GameMeta } from './types';
 
 // ─── Native game catalog ────────────────────────────────────────────────────
-// 11 out-of-the-box competitive modes: 7 two-dimensional, 4 three-dimensional.
-// Four of them (Heist, Crown Keepers, Skyball, Sky Sprint) are Maydan originals.
+// 12 out-of-the-box competitive modes: 8 two-dimensional, 4 three-dimensional.
+// Six of them (Vault Heist, Fuse Frenzy, Overdrive, Crown Keepers, Skyball, Sky Sprint) are Maydan originals.
 
 export const GAMES: GameMeta[] = [
   {
@@ -160,6 +160,26 @@ export const GAMES: GameMeta[] = [
     order: 8,
   },
   {
+    id: 'overdrive',
+    engine: '2d',
+    teams: 'optional',
+    unique: true,
+    nameEn: 'Overdrive',
+    nameAr: 'أوفردرايف',
+    descEn: 'Infinite-energy brawl. Your Super is permanently charged — blast, dash and nova rivals without answering a single question.',
+    descAr: 'معركة بالطاقة اللانهائية. قدرتك الخاصة مشحونة دائماً — انفجر واندفع وأطلق العنان دون الحاجة للإجابة على أي سؤال.',
+    tagEn: 'Maydan original · infinite Super',
+    tagAr: 'حصري لميدان · قدرة لا نهائية',
+    accent: '#8B7CFF',
+    accent2: '#FFD166',
+    icon: 'bolt',
+    theme: 'foundry',
+    speed: 4.8,
+    targetDefault: 20,
+    durationDefault: 240,
+    order: 9,
+  },
+  {
     id: 'crown',
     engine: '3d',
     teams: 'optional',
@@ -177,7 +197,7 @@ export const GAMES: GameMeta[] = [
     speed: 7.0,
     targetDefault: 60,
     durationDefault: 300,
-    order: 8,
+    order: 10,
   },
   {
     id: 'skyball',
@@ -197,7 +217,7 @@ export const GAMES: GameMeta[] = [
     speed: 7.2,
     targetDefault: 5,
     durationDefault: 300,
-    order: 9,
+    order: 11,
   },
   {
     id: 'sprint',
@@ -217,11 +237,10 @@ export const GAMES: GameMeta[] = [
     speed: 7.4,
     targetDefault: 3,
     durationDefault: 240,
-    order: 10,
+    order: 12,
   },
 ];
 
-// Note: tag, ctf, royale, lava... count below is verified in tests.
 export const GAME_MAP: Record<string, GameMeta> = Object.fromEntries(GAMES.map((g) => [g.id, g]));
 
 export function getGame(id: string): GameMeta | undefined {
