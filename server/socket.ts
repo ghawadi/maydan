@@ -144,6 +144,12 @@ export function setupSockets(io: Server, store: Store, manager: RoomManager): vo
       return ack(cb, room.hostJoinAsPlayer(socket));
     });
 
+    socket.on('host:leaveAsPlayer', (_p: unknown, cb) => {
+      const room = hostRoom();
+      if (!room) return ack(cb, { ok: false, error: 'forbidden' });
+      return ack(cb, room.hostLeaveAsPlayer(socket));
+    });
+
     socket.on('leave', () => {
       const room = roomOf();
       if (room) room.playerLeave(socket);

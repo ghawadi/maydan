@@ -57,7 +57,7 @@ This guide is the same reference that ships inside the app (copyable from the st
 
 ### Player object (read/write)
 
-`id`, `name`, `team` (0 | 1 | -1), `isBot`, `connected`, `x`, `y` (ground position), `z` (height, 3D), `vx`, `vy`, `vz` (velocity), `dir` (facing radians, 0 = +x), `hp`, `maxHp` (100), `alive`, `grounded`, `score` (leaderboard + win logic), `qscore` (quiz points), `super` (0..100), `speedMul` (applies from the next tick, 0.1..3), `eliminated` (eliminated players can't answer questions), `state` (free-form persistent object for cooldowns etc.), `input`:
+`id`, `name`, `team` (0 | 1 | -1), `isBot`, `connected`, `x`, `y` (ground position), `z` (height, 3D), `vx`, `vy`, `vz` (velocity), `dir` (facing radians, 0 = +x), `hp`, `maxHp` (100), `alive`, `grounded`, `score` (leaderboard + win logic), `qscore` (legacy, always 0 — questions never award points), `super` (0..100 energy), `speedMul` (applies from the next tick, 0.1..3), `eliminated` (eliminated players can't answer questions), `state` (free-form persistent object for cooldowns etc.), `input`:
 
 ```js
 p.input = {
@@ -95,7 +95,7 @@ p.input = {
 | `onAttack(ctx, p)` | Edge-triggered when `p` presses Attack. | Check your own cooldown in `p.state`; call `ctx.fx`, `spawnBolt`, `knock`, `damage`, … |
 | `onDash(ctx, p)` | Edge-triggered on Dash. | |
 | `onSuper(ctx, p)` | Edge-triggered on Super. | Check `p.super >= 100`, then set `p.super = 0` and apply the effect. |
-| `onQuestion(ctx, p, correct)` | After any answer. | The engine already granted quiz points, +25 super, heal/boost (correct) or slow (wrong). |
+| `onQuestion(ctx, p, correct)` | After any answer. | The engine already granted **+25 Super energy** on a correct answer (the only reward). No quiz points, heal or speed change are applied. With the host’s Infinite energy option, Super stays pinned at 100 for every living player. |
 | `onKilled(ctx, victim, killer)` | After `ctx.damage` kills. | `killer` may be `null`. |
 
 ### Engine behaviour you get for free
@@ -104,7 +104,7 @@ p.input = {
 - **Input & prediction:** inputs are server-authoritative with client-side prediction using the same movement code — custom modes feel smooth.
 - **Bots & disconnected players:** auto-piloted generically — they walk (A* pathfinding) to the nearest pickup (or arena centre), press Attack when an enemy is within 2.1 units, and press Super at 100 meter when an enemy is within 5.5 units.
 - **Spawns & teams:** all players spawn automatically; teams auto-balance. Start with only human(s) is fine — the host auto-fills bots (2 per team / 3 total).
-- **Questions:** answer UI, scoring, super/heal/boost rewards and the quiz leaderboard work out of the box.
+- **Questions:** the answer UI and energy reward work out of the box — a correct answer charges Super by +25 and nothing else (no quiz points). If the host turns on **Infinite energy**, questions are optional and every living player’s Super stays at 100.
 - **Time limit:** if no one calls `ctx.finish`, the round ends automatically at `ctx.settings.durationSec` by score.
 - **Death:** dead players stop moving and stay down until you call `ctx.respawn`. Set `p.eliminated = true` for battle-royale style elimination.
 

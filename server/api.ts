@@ -261,10 +261,11 @@ export function createApi(store: Store, rooms: RoomManager): Router {
     const room = rooms.createRoom(req.user!.id, req.user!.name, quiz, game);
     // host defaults chosen on the /host page: format, target, time limit, bots
     const raw = (req.body?.settings && typeof req.body.settings === 'object' ? req.body.settings : {}) as Record<string, unknown>;
-    const patch: { teams?: boolean; target?: number; durationSec?: number } = {};
+    const patch: { teams?: boolean; target?: number; durationSec?: number; infiniteEnergy?: boolean } = {};
     if (typeof raw.teams === 'boolean') patch.teams = raw.teams;
     if (Number.isFinite(Number(raw.target))) patch.target = Number(raw.target);
     if (Number.isFinite(Number(raw.durationSec))) patch.durationSec = Number(raw.durationSec);
+    if (typeof raw.infiniteEnergy === 'boolean') patch.infiniteEnergy = raw.infiniteEnergy;
     if (Object.keys(patch).length) room.hostSetSettings(patch);
     const botCount = Math.max(0, Math.min(MAX_BOTS, Math.round(Number(raw.bots ?? 0) || 0)));
     const botLevel = Math.max(0, Math.min(2, Math.round(Number(raw.botLevel ?? 1) || 0)));

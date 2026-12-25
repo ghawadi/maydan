@@ -13,43 +13,43 @@
 | Requirement | How Maydan delivers it |
 | --- | --- |
 | Arabic & English | Complete UI in both languages with RTL layout, Arabic game names, Arabic sample packs, Arabic question banks and Arabic fonts (Rubik). One-tap language switch everywhere. |
-| Mobile-first 2D **and** 3D | Touch-first layout (virtual joystick, large action buttons, safe-area insets), responsive HUD, 9 two-dimensional modes and 3 three-dimensional modes (Three.js), plus 3D custom modes. In both LTR and RTL the joystick stays on the physical left and the action buttons on the physical right. |
-| At least 10 native competitive games | **12 native modes** — team and free-for-all — including six Maydan originals you will not find in Gimkit: Vault Heist, Fuse Frenzy, **Overdrive** (infinite-Super brawl with no questions required), Crown Keepers, Skyball and Sky Sprint. |
+| Mobile-first 2D **and** 3D | Touch-first layout (virtual joystick, large action buttons, safe-area insets), responsive HUD, 8 two-dimensional modes and 3 three-dimensional modes (Three.js), plus 3D custom modes. In both LTR and RTL the joystick stays on the physical left and the action buttons on the physical right. |
+| At least 10 native competitive games | **11 native modes** — team and free-for-all — including five Maydan originals you will not find in Gimkit: Vault Heist, Fuse Frenzy, Crown Keepers, Skyball and Sky Sprint. |
+| Infinite energy option (every game) | Each game has a host toggle — **Infinite energy** — on the Host page and in the lobby panel. When on, every living player’s Super stays full, the Answer button disappears, and no questions are needed: pure arena play. With it off, answering questions is the only way to charge Super — and the only reward for answering (no quiz points). |
 | Lobby where players preview and walk the real map | Players spawn into the actual map for the selected game and can walk, jump, dash and answer questions while the host sets up. |
-| Host settings that actually drive the game | Before opening the lobby the host picks the question bank, arena, format (teams / FFA), target score, time limit, **number of bots (0–12)** and **bot difficulty** (Rookie / Pro / Legend). Everything is sent to the room on creation; the lobby panel can still tweak format, target, time limit, quiz and bots live. |
-| Scan-to-join QR | The host lobby renders a scannable QR code (join URL) with a copy-link button. Students on `/join` tap **Scan QR code** and point their phone camera at it — no typing the 5-letter code. |
+| Host settings that actually drive the game | Before opening the lobby the host picks the question bank, arena, format (teams / FFA), **infinite energy**, target score, time limit, **number of bots (0–12)** and **bot difficulty** (Rookie / Pro / Legend). Everything is sent to the room on creation; the lobby panel can still tweak format, infinite energy, target, time limit, quiz and bots live. If the host chose **Join as a player too**, the lobby shows a **Cancel playing — spectate** button to undo it. |
+| Scan-to-join QR | In the host lobby the top-corner room-code chip becomes a scannable QR invite (join URL + room code + copy-link button) — it is not inside the lobby panel, so the player list always stays visible. Students on `/join` tap **Scan QR code** and point their phone camera at it — no typing the 5-letter code. |
 | Admin adds bots | Three bot difficulties (Rookie / Pro / Legend). Bots play all native & custom modes, collect objectives, fight, and answer questions. Empty slots are auto-filled with bots at start. |
 | Real playable games | Every mode has real movement, collision, abilities (attack, dash, jump, super), projectiles, interactive map objects and win conditions. Server-authoritative physics with continuous client-side prediction + reconciliation for instant control. |
 | Admin sees what players see & switches views | Director mode: the host renders the exact follow-camera POV of the selected player and switches between players with chips, prev/next arrows, or an overview orbit camera. |
-| Animated heroes consistent in 2D & 3D | Ten fully rigged procedural heroes sharing one palette, accessory set and `computePose()` animation rig across the Canvas painter and Three.js meshes. Every hero is male-coded, has facial features covered by a fabric mask + glowing visor, and wears one of seven headgear styles (cap, hood, combat helmet, crest, antenna, gold wreath, keffiyeh wrap). Walk cycles are driven by distance so the stride matches speed in 2D and 3D. |
+| Animated heroes consistent in 2D & 3D | Ten fully rigged procedural heroes sharing one palette, accessory set and `computePose()` animation rig across the Canvas painter and Three.js meshes. Every hero is male-coded with a **featureless face in the same tone as the skin** (no eyes, mouth, mask or visor) and wears one of seven headgear styles (cap, hood, combat helmet, crest, antenna, gold wreath, keffiyeh wrap). Walk cycles are driven by distance so the stride matches speed in 2D and 3D. |
 | Light & dark themes | One-tap theme toggle in the top bars (landing, auth, app shell, host, join) persists the choice. The game room and landing hero showcase stay dark so HUD contrast is never compromised. |
 | New Maydan logo | A four-point gradient spark tile with a coral spark dot and wordmark, used in the UI, favicon and PWA/apple-touch icons. |
 | Big complex maps, random interactive placements | Symmetric, connected, seeded arenas (up to 54×36 tiles) with trees/crystals/pillars, boost pads, jump pads, teleporters and heal pads shuffled every round. Special maps for the floating island, stadium and neon circuit. |
 | Admin-created games from code | **Custom Game Studio**: paste JavaScript (`defineMode(...)`) — validated in a sandbox, saved, and immediately playable as a 2D or 3D arena. Includes templates, an SDK reference, and a one-click copyable AI-agent prompt. |
 | No music, only sound effects | All audio is procedural Web Audio SFX synthesized in the browser (zero audio files). No background music. |
 | Excel import | Import `.xlsx` / `.csv` question banks with automatic column detection, preview, language choice, append-to-existing, and an Excel template download. |
-| More Gimkit-inspired features | Super meter charged by correct answers, live leaderboards, quiz points + accuracy stats, MVP & quiz champion, podium, game history, map preview, team shuffle/balance, host can play too, kick players, custom rules, rematch on a new map, auto-pilot for disconnected players. |
+| More Gimkit-inspired features | Super energy charged **only** by correct answers (no quiz points anywhere), live leaderboards, arena MVP, podium, game history, map preview, team shuffle/balance, host can play too (and cancel from the lobby), kick players, infinite-energy option, rematch on a new map, auto-pilot for disconnected players. |
 
 ---
 
-## The 12 native games
+## The 11 native games
 
 | # | Game | محلي | Engine | Format | Origin | Objective |
 | --- | --- | --- | --- | --- | --- | --- |
 | 1 | **Snowbrawl** | معركة الثلج | 2D | Teams / FFA | Arena classic | Snowball fights; 200 HP with 34-damage snowballs (6 hits to melt), crates grant rapid fire, and respawns pick random spawn points away from enemies. First to the KO target. |
-| 2 | **Knockback** | الاندفاع | 2D | Teams / FFA | Arena classic | Shove and dash opponents off a floating sky island that **shrinks in timed waves** (11 s grace, 6 s shrink, 7 s pause, to a minimum safe radius). Anyone caught outside falls; first to the ring-out target. |
+| 2 | **Knockback** | الاندفاع | 2D | Teams / FFA | Arena classic | Shove and dash opponents off a floating sky island that **shrinks slowly in timed waves** (18 s grace, 10 s shrink ×0.80, 12 s pause, to a 3.2-tile minimum). Anyone caught outside falls; first to the ring-out target. |
 | 3 | **Tag: Domination** | اللحاق: السيطرة | 2D | Teams | Arena classic | Tag rivals to stall them and capture 3 zones; own zones generate points. |
 | 4 | **Capture the Flag** | استعادة الراية | 2D | Teams | Arena classic | Steal the enemy flag while yours is home; first to 3 captures. |
 | 5 | **Battle Royale** | المعركة الملكية | 2D | FFA | Arena classic | Loot heal/shield/rapid pickups and outlast everyone as a shrinking storm closes in. |
 | 6 | **Floor is Lava** | الأرض حمم | 2D | FFA | Arena classic | Safe ground shrinks every few seconds; blast rivals into the lava; last survivor wins. |
 | 7 | **Vault Heist** | سرقة الخزنة | 2D | Teams | **Maydan original** | Collect coins (carrying slows and glows), shove rivals to spill their loot, bank it in your vault. First to 120. |
 | 8 | **Fuse Frenzy** | جنون الفتيل | 2D | FFA | **Maydan original** | One lit bomb. Tag rivals to pass it before it explodes; clear the blast radius; last survivor wins. |
-| 9 | **Overdrive** | أوفردرايف | 2D | Teams / FFA | **Maydan original** | Infinite-Super brawl: the Super bar is always full (with a short internal cooldown) and answering questions is optional. Three-bolt plasma barrages, nova bursts and boost pads — first to the target wins. |
-| 10 | **Crown Keepers** | حُمَاة التاج | 3D | Teams / FFA | **Maydan original** | A 3D arena clash for a golden crown; hold it to score, shove rivals with pop-ups, use jump pads & dash. |
-| 11 | **Skyball** | كرة السماء | 3D | Teams | **Maydan original** | 3D stadium football with a giant bouncy ball. Bump, dash and kick it into the enemy goal. |
-| 12 | **Sky Sprint** | سباق السماء | 3D | FFA race | **Maydan original** | A neon floating circuit in the clouds. Hit 8 gates, 3 laps, turbo pads, pulse rivals and overdrive. |
+| 9 | **Crown Keepers** | حُمَاة التاج | 3D | Teams / FFA | **Maydan original** | A 3D arena clash for a golden crown; hold it to score, shove rivals with pop-ups, use jump pads & dash. |
+| 10 | **Skyball** | كرة السماء | 3D | Teams | **Maydan original** | 3D stadium football with a giant bouncy ball. Bump, dash and kick it into the enemy goal. |
+| 11 | **Sky Sprint** | سباق السماء | 3D | FFA race | **Maydan original** | A neon floating circuit in the clouds. Hit 8 gates, 3 laps, turbo pads, pulse rivals and overdrive. |
 
-Every mode supports a **Super** meter (charged by answering questions correctly — Overdrive keeps it permanently full), a dedicated super ability, custom map interactives, and bots. Overdrive is the “no questions needed” mode: players can play the entire match on abilities alone.
+Every mode supports a **Super** meter (charged by answering questions correctly — the only reward for answering), a dedicated super ability, custom map interactives, and bots. Every game also has an **Infinite energy** host option that keeps Super permanently full and hides the Answer button, so classes can play an entire match without questions.
 
 ---
 
@@ -107,15 +107,15 @@ Maydan is designed to deploy as a single Coolify application:
 1. **Create an account** (or use the demo classroom).
 2. **Question banks** → create, edit in the compact row editor, **Import Excel / CSV**, duplicate a pack, or press **Host quiz** on any bank/list item to jump straight into hosting with it preselected.
 3. **Custom games** (optional) → pick a template or let an AI agent write a mode, validate it, save it.
-4. **Host a game** → choose a question bank + one of 12 arenas (+ your custom modes), set format (teams / FFA), target score, time limit, **bots in lobby (0–12)** and **bot difficulty** → **Open lobby**.
-5. **Lobby** → share the 5-letter code, the **QR code** or the copyable join link. Players spawn into the real game map and can walk around. Add Rookie / Pro / Legend bots, shuffle teams, switch game or question bank, or **Join as a player too**.
+4. **Host a game** → choose a question bank + one of 11 arenas (+ your custom modes), set format (teams / FFA), **Infinite energy** (on/off), target score, time limit, **bots in lobby (0–12)** and **bot difficulty** → **Open lobby**.
+5. **Lobby** → the top corner shows a **QR invite** (room code, join URL, copy link) in place of the room-code chip. Players spawn into the real game map and can walk around. Add Rookie / Pro / Legend bots, shuffle teams, toggle format or Infinite energy, switch game or question bank, **Join as a player too** — and **Cancel playing — spectate** to step back out before starting.
 6. **Start game** → 3-2-1 countdown → play. The host is in **Director mode**: see the selected player’s exact POV, switch players with the top bar, jump to the overview camera, add bots mid-game, end the game.
-7. **Results** → podium, MVP, quiz champion, full stats. **Play again** (new map), **Back to lobby**, or leave.
+7. **Results** → podium, MVP and scores. **Play again** (new map), **Back to lobby**, or leave.
 
 ### Student flow (no account needed)
 
 1. Open `/join` (or scan the lobby QR code with the built-in camera scanner), enter the room code if needed, choose a display name and one of ten heroes → **Enter the lobby**.
-2. Warm up on the real map. When the match starts: move, attack, dash, jump (3D), use your charged **Super**, and press **?** / `Q` to answer questions — or pick **Overdrive**, where the Super is always charged and no questions are required.
+2. Warm up on the real map. When the match starts: move, attack, dash, jump (3D), use your charged **Super**, and press **?** / `Q` to answer questions — correct answers charge your Super energy (that is all questions give you). If your teacher turned on **Infinite energy**, the Super is always full and the Answer button is replaced by an ∞ chip.
 3. Refresh without losing your spot (keyed reconnection); a 60-second disconnect in game hands control to an auto-pilot bot until you return.
 
 ### Controls
@@ -132,11 +132,14 @@ Maydan is designed to deploy as a single Coolify application:
 
 The game keeps running while the question sheet is open — answering is a deliberate risk/reward choice (your hero stands still).
 
-### Question economy
+### Question economy (energy, not points)
 
-- Correct answer: **+10 quiz points** (+2 per streak step up to +20), **+25 Super**, **+22 HP**, 1.6 s speed boost.
-- Wrong answer: streak resets, 1.3 s slow, 1.5 s cooldown.
-- Mode-specific bonuses: rapid fire (Snowbrawl), bonus coins (Vault Heist), etc. Custom modes can hook `onQuestion(ctx, p, correct)`.
+Answering questions is the **energy system** — just like Gimkit, questions never award points, grades or accuracy stats.
+
+- **Correct answer:** **+25 Super** (max 100) — the only reward. Super is the energy that powers the mode’s special ability. Mode hooks may add their own bonus (`onQuestion(ctx, p, correct)`).
+- **Wrong answer:** no energy and a 1.5 s cooldown before trying again.
+- **Bots** answer questions on their own to charge their Super (skipped when Infinite energy is on).
+- **Infinite energy option:** a host toggle on the Host page and in the lobby panel. It keeps every living player’s Super at 100 (with a 0.9 s cast lock), hides the Answer button and skips bot questions — the whole match is playable without answering anything.
 
 ---
 
@@ -200,7 +203,7 @@ defineMode({
 │  Socket.IO gateway (host:*, player:join, input, question:answer, leave)          │
 │  RoomManager → Room (30 Hz drift-corrected scheduler): lobby / countdown / play  │
 │    • mapgen.ts  seeded symmetric arenas + special island/stadium/race layouts    │
-│    • modes/*   12 native mode implementations (authoritative simulation)         │
+│    • modes/*   11 native mode implementations (authoritative simulation)         │
 │    • custom.ts CustomModeInstance + CustomSandbox (vm, JSON boundary, timeout)   │
 │    • helpers.ts A* pathfinding bots, combat, entities, question rewards          │
 │    • shared/motion.ts identical movement step used by server & client predictor  │
@@ -213,9 +216,9 @@ defineMode({
 ```
 shared/                 code shared by server and client
   types.ts              snapshot, map, meta, quiz & room types
-  games.ts              catalog of the 12 native games
+  games.ts              catalog of the 11 native games
   themes.ts             10 visual themes (2D + 3D palettes & decor)
-  characters.ts         ten masked male-hero skins, seven hat kinds, shared computePose() rig
+  characters.ts         ten featureless male-hero skins (skin-tone faces), seven hat kinds, shared computePose() rig
   motion.ts             deterministic movement & tile collision (prediction-safe)
   customSamples.ts      three complete example custom modes
   rng.ts                seeded RNG helpers
@@ -229,7 +232,7 @@ server/
   mapgen.ts             procedural arena generators
   custom.ts             custom-game sandbox + runtime adapter + validator
   state.ts              ServerPlayer, bolts, pickups, compact views
-  modes/                helpers + 12 native modes + registry
+  modes/                helpers + 11 native modes + registry
 client/src/
   game/                 RoomClient runtime, 2D painter, 2D renderer, 3D rig, 3D renderer
   pages/                Landing, Auth, AppShell, Dashboard, Quizzes, QuizEditor, History,
@@ -249,7 +252,7 @@ DESIGN.md · STYLE.md    game design + technical design, and the visual style gu
 - **Interpolation:** remote players & bolts render ~65 ms behind the newest snapshot using a buffered pair; status/HP/score come from the latest snapshot.
 - **3D camera & animation:** a high three-quarter chase camera clears walls and tall decor; character walk cycles advance by distance moved so stride matches velocity in both renderers.
 - **Bots:** server-driven through the input pipeline. They use A* pathfinding with string-pulling and stuck-recovery strafing, plus mode-specific goal logic. Disconnected players are auto-piloted after disconnect and reclaimed on reconnect.
-- **Rooms:** 5-letter codes; host auth via session cookie; players keyed by a client-generated key stored in `localStorage`. `POST /api/rooms` accepts host `settings` (`teams`, `target`, `durationSec`, `bots`, `botLevel`) and applies them before creating the room. Lobby preview runs the real engine movement; the host can switch games live (regenerating the map). Rooms without sockets expire after 75 s; lobby disconnect is cleaned up after 60 s.
+- **Rooms:** 5-letter codes; host auth via session cookie; players keyed by a client-generated key stored in `localStorage`. `POST /api/rooms` accepts host `settings` (`teams`, `target`, `durationSec`, `infiniteEnergy`, `bots`, `botLevel`) and applies them before creating the room. A host who joined as a player can cancel in the lobby (`host:leaveAsPlayer`) and return to spectator mode. Lobby preview runs the real engine movement; the host can switch games live (regenerating the map). Rooms without sockets expire after 75 s; lobby disconnect is cleaned up after 60 s.
 - **Spectating:** every snapshot includes all players, bolts, pickups, zones and mode state, so the host client can render any player’s POV or the overview camera without any server round-trip.
 
 ---
@@ -263,9 +266,9 @@ DESIGN.md · STYLE.md    game design + technical design, and the visual style gu
 | `npm run typecheck` | Strict TypeScript check of shared, server, client and scripts. |
 | `npm run test:sim` | Headless socket simulation (`scripts/sim-test.ts`): logs in as demo, creates rooms and plays **every native mode + all custom samples** with bots, real inputs, movement/ack assertions, question answering, end-of-game results. Run against a running server (`TEST_BASE`, default `http://127.0.0.1:3000`). |
 | `node scripts/e2e-test.mjs` | Playwright-driven browser journey (host + mobile + desktop players): landing, demo login, Excel import, custom studio, lobby preview, Snowbrawl match, question modal, touch controls, director camera switching, results, game switch to 3D Crown Keepers. Requires `playwright-core` (dev dependency) and a local Edge/Chromium. |
-| `node scripts/e2e-modes.mjs` | Visual QA: opens all 12 native modes + a custom mode with bots and captures follow/overview/results screenshots into `.tmp-shots/`. |
+| `node scripts/e2e-modes.mjs` | Visual QA: opens all 11 native modes + a custom mode with bots and captures follow/overview/results screenshots into `.tmp-shots/`. |
 
-During development the suite was run against the built production server: all 15 simulation games (12 native + 3 custom) and all browser flows passed with zero page errors.
+During development the suite was run against the built production server: all 14 simulation games (11 native + 3 custom), the host-options check (settings, infinite energy, cancel playing) and all browser flows passed with zero page errors.
 
 ---
 

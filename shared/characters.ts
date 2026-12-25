@@ -1,6 +1,7 @@
 // Character definitions & procedural rig pose shared by the 2D canvas painter
-// and the 3D Three.js character builder. One skin = same colors, helmet/visor,
-// proportions and animation language in both renderers.
+// and the 3D Three.js character builder. One skin = same colors, headgear,
+// proportions and animation language in both renderers. Faces are deliberately
+// featureless (skin tone only, no eyes/mouth/mask).
 
 export type HatKind = 'cap' | 'hood' | 'helmet' | 'crest' | 'antenna' | 'wreath' | 'wrap';
 
@@ -13,12 +14,11 @@ export interface SkinDef {
   accent: string; // trim, accessories
   skin: string; // hands / neck tone
   hair: string;
-  visor: string; // glowing face shield colour
   hat: HatKind;
 }
 
-// Ten hero styles. Every hero's face is covered by a mask and a glowing visor,
-// so the cast stays stylised and consistent across 2D and 3D.
+// Ten hero styles. Every hero has a featureless face in the same tone as the
+// skin (no facial features at all), plus hair and a signature hat.
 export const SKINS: SkinDef[] = [
   {
     id: 'omar',
@@ -29,7 +29,6 @@ export const SKINS: SkinDef[] = [
     accent: '#FFD166',
     skin: '#D9A079',
     hair: '#1E1E2A',
-    visor: '#8CFFE0',
     hat: 'cap',
   },
   {
@@ -41,7 +40,6 @@ export const SKINS: SkinDef[] = [
     accent: '#4DC3FF',
     skin: '#C98B62',
     hair: '#1B1612',
-    visor: '#FFE2A1',
     hat: 'hood',
   },
   {
@@ -53,7 +51,6 @@ export const SKINS: SkinDef[] = [
     accent: '#2BE3A4',
     skin: '#B77B55',
     hair: '#14121F',
-    visor: '#CFC6FF',
     hat: 'crest',
   },
   {
@@ -65,7 +62,6 @@ export const SKINS: SkinDef[] = [
     accent: '#FFC857',
     skin: '#D9A079',
     hair: '#201A24',
-    visor: '#B5ECFF',
     hat: 'antenna',
   },
   {
@@ -77,7 +73,6 @@ export const SKINS: SkinDef[] = [
     accent: '#FFC857',
     skin: '#C98B62',
     hair: '#19141C',
-    visor: '#FFD2B0',
     hat: 'helmet',
   },
   {
@@ -89,7 +84,6 @@ export const SKINS: SkinDef[] = [
     accent: '#FFF4D6',
     skin: '#B77B55',
     hair: '#181818',
-    visor: '#FFEDBB',
     hat: 'wreath',
   },
   {
@@ -101,7 +95,6 @@ export const SKINS: SkinDef[] = [
     accent: '#FF7A3D',
     skin: '#C98B62',
     hair: '#1D1A18',
-    visor: '#66F2D6',
     hat: 'wrap',
   },
   {
@@ -113,7 +106,6 @@ export const SKINS: SkinDef[] = [
     accent: '#FFD166',
     skin: '#D9A079',
     hair: '#15151F',
-    visor: '#FFB8AD',
     hat: 'hood',
   },
   {
@@ -125,7 +117,6 @@ export const SKINS: SkinDef[] = [
     accent: '#F4E3A1',
     skin: '#B77B55',
     hair: '#171F1B',
-    visor: '#93FFD6',
     hat: 'helmet',
   },
   {
@@ -137,7 +128,6 @@ export const SKINS: SkinDef[] = [
     accent: '#E6ECFF',
     skin: '#D9A079',
     hair: '#161A2A',
-    visor: '#C6D8FF',
     hat: 'cap',
   },
 ];

@@ -43,8 +43,8 @@ Player object (read/write the fields listed; writes are applied after the hook r
   alive                         boolean
   grounded                      boolean (3D)
   score                         number -> leaderboard + win logic
-  qscore                        quiz points (read only effectively)
-  super                         0..100 special meter (players earn +25 per correct answer)
+  qscore                        legacy field, always 0 (questions never award points)
+  super                         0..100 energy meter (players earn +25 per correct answer; the only reward for answering)
   speedMul                      movement multiplier applied from NEXT tick (0.1..3; 1 = normal)
   eliminated                    boolean; eliminated players cannot answer questions
   state                         free-form plain object persisted per player (use for cooldowns etc.)
@@ -76,7 +76,7 @@ Player object (read/write the fields listed; writes are applied after the hook r
 
   * Every tick, BEFORE your tick() is called, the engine moves each living player using their input, collisions, boost pads,
     jump pads (2D launches forward; 3D launches up), teleporters and heal pads (standing on heal pads regenerates 9 hp/s).
-  * super meter: +25 per correct answer (engine), +22 hp heal and 1.6s speed boost on correct answers; wrong answers slow 1.3s.
+  * super meter (energy): +25 per correct answer (engine) is the ONLY reward for answering — no points, no heal, no speed change. If the host enabled the Infinite energy room option, every alive player's super is pinned to 100 instead.
   * Bots (and disconnected players) are auto-piloted: they walk to the nearest pickup (or the arena centre) and press Attack
     when an enemy is within 2.1 units, and press Super at 100 meter when an enemy is within 5.5. Hosts can start with bots only.
   * Players spawn automatically at the start and are placed on a valid arena. Dead players stay dead until you call ctx.respawn.
@@ -101,7 +101,7 @@ Player object (read/write the fields listed; writes are applied after the hook r
   onAttack(ctx, p)      fired when p pressed Attack (edge). Check cooldown in p.state and call ctx.fx / ctx.knock / ctx.damage / spawnBolt yourself.
   onDash(ctx, p)        fired when p pressed Dash.
   onSuper(ctx, p)       fired when p pressed Super. Check p.super >= 100, then set p.super = 0.
-  onQuestion(ctx, p, correct)   after a correct/wrong answer (engine already applied heal/boost/slow/super/score)
+  onQuestion(ctx, p, correct)   after a correct/wrong answer (engine already applied +25 super on correct; nothing else)
   onKilled(ctx, victim, killer) called when a ctx.damage call killed victim (killer may be null)
 `;
 

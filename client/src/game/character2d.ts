@@ -1,6 +1,6 @@
 // Procedural 2D character painter. The same rig & pose language is reused by
 // the 3D character builder so heroes look and move consistently everywhere.
-// Every hero wears a fabric balaclava + lower mask + glowing visor, so faces
+// Every hero keeps a blank, featureless face in the same tone as the skin
 // are obscured and the cast reads as stylised arena fighters.
 
 import { computePose, getSkin, type SkinDef } from '../../../shared/characters';
@@ -284,12 +284,10 @@ export function drawCharacter2D(ctx: C2D, o: CharRenderOpts): void {
   ctx.stroke();
   ctx.restore();
 
-  // ── head (masked fabric base, no facial features) ──
+  // ── head: featureless face, same tone as the skin (no eyes, mouth, mask or visor) ──
   const headX = px(0.015);
   const headY = -1.075 + bob;
   const R = 0.21;
-  const fabric = shade(skin.secondary, -0.04);
-  const maskColor = shade(skin.secondary, 0.1);
 
   // wrap drape behind the head (keffiyeh style)
   if (skin.hat === 'wrap') {
@@ -329,16 +327,20 @@ export function drawCharacter2D(ctx: C2D, o: CharRenderOpts): void {
   ctx.arc(headX + px(-0.035), headY - 0.02, R + 0.014, 0, Math.PI * 2);
   ctx.fill();
 
-  // balaclava head base (covers the whole head — no skin face visible)
-  ctx.fillStyle = fabric;
+  // plain skin-toned head — no facial features of any kind
+  const headGrad = ctx.createRadialGradient(headX - 0.06, headY - 0.09, 0.02, headX, headY, R + 0.04);
+  headGrad.addColorStop(0, shade(skin.skin, 0.1));
+  headGrad.addColorStop(0.62, skin.skin);
+  headGrad.addColorStop(1, shade(skin.skin, -0.12));
+  ctx.fillStyle = headGrad;
   ctx.strokeStyle = OUTLINE;
   ctx.lineWidth = 0.034;
   ctx.beginPath();
-  ctx.arc(headX, headY, R, 0, Math.PI * 2);
+  ctx.ellipse(headX, headY, R * 0.95, R * 1.04, 0, 0, Math.PI * 2);
   ctx.fill();
   ctx.stroke();
 
-  // hair cap / fringe
+  // hair cap / fringe on top only
   ctx.fillStyle = skin.hair;
   ctx.beginPath();
   ctx.arc(headX, headY, R + 0.006, Math.PI * 1.02, Math.PI * 1.98);
@@ -349,33 +351,7 @@ export function drawCharacter2D(ctx: C2D, o: CharRenderOpts): void {
   ctx.ellipse(headX + px(0.11), headY - 0.125, 0.105, 0.065, px(0.35), 0, Math.PI * 2);
   ctx.fill();
 
-  // fabric mask over the lower face (neck gaiter) with a centre seam & vents
-  ctx.save();
-  ctx.fillStyle = maskColor;
-  ctx.strokeStyle = OUTLINE;
-  ctx.lineWidth = 0.03;
-  ctx.beginPath();
-  ctx.arc(headX, headY + 0.01, R + 0.004, Math.PI * 0.1, Math.PI * 0.9);
-  ctx.closePath();
-  ctx.fill();
-  ctx.stroke();
-  ctx.strokeStyle = rgba('#0c1026', 0.4);
-  ctx.lineWidth = 0.022;
-  ctx.beginPath();
-  ctx.moveTo(headX, headY + 0.06);
-  ctx.lineTo(headX, headY + R + 0.012);
-  ctx.stroke();
-  ctx.strokeStyle = skin.accent;
-  ctx.lineWidth = 0.026;
-  for (const sx of [-0.075, 0.075]) {
-    ctx.beginPath();
-    ctx.moveTo(headX + px(sx * 0.5) - 0.03, headY + 0.115);
-    ctx.lineTo(headX + px(sx * 0.5) + 0.03, headY + 0.115 + px(sx) * 0.06);
-    ctx.stroke();
-  }
-  ctx.restore();
-
-  // ── headgear (drawn before the visor so the glowing shield stays crisp) ──
+  // ── headgear ──
   ctx.strokeStyle = OUTLINE;
   ctx.lineWidth = 0.03;
   switch (skin.hat) {
@@ -605,44 +581,6 @@ export function drawCharacter2D(ctx: C2D, o: CharRenderOpts): void {
       break;
   }
 
-  // ── glowing visor (obscures the eyes; fades when the hero faces away) ──
-  const faceVis = Math.max(0, Math.min(1, (frontness + 0.62) / 0.5));
-  if (faceVis > 0.02) {
-    ctx.save();
-    ctx.globalAlpha *= faceVis;
-    const vx = headX + px(0.02) * (0.4 + 0.6 * Math.max(0, frontness));
-    const vw = 0.365;
-    const vh = 0.118;
-    const vy = headY - 0.072;
-    roundRect(ctx, vx - vw / 2, vy, vw, vh, 0.056);
-    const vg = ctx.createLinearGradient(vx - vw / 2, vy, vx + vw / 2, vy + vh);
-    vg.addColorStop(0, shade(skin.visor, 0.32));
-    vg.addColorStop(0.45, skin.visor);
-    vg.addColorStop(1, shade(skin.visor, -0.32));
-    ctx.fillStyle = vg;
-    ctx.fill();
-    ctx.strokeStyle = OUTLINE;
-    ctx.lineWidth = 0.036;
-    ctx.stroke();
-    // glossy reflection
-    ctx.fillStyle = 'rgba(255,255,255,0.55)';
-    roundRect(ctx, vx - vw / 2 + 0.045, vy + 0.022, vw * 0.42, 0.024, 0.011);
-    ctx.fill();
-    // scan line shimmer
-    const shimmer = (Math.sin(o.time * 2.2 + o.x) + 1) / 2;
-    ctx.fillStyle = `rgba(255,255,255,${0.16 + shimmer * 0.14})`;
-    roundRect(ctx, vx - vw / 2 + 0.05 + shimmer * vw * 0.5, vy + vh - 0.036, vw * 0.22, 0.016, 0.008);
-    ctx.fill();
-    // temple hinge
-    ctx.fillStyle = shade(skin.primary, -0.1);
-    roundRect(ctx, vx - vw / 2 - 0.035, vy + 0.02, 0.055, 0.078, 0.02);
-    ctx.fill();
-    ctx.strokeStyle = OUTLINE;
-    ctx.lineWidth = 0.028;
-    ctx.stroke();
-    ctx.restore();
-  }
-
   // front arm + hand
   drawArm(-1, pose.armB, true);
 
@@ -655,7 +593,7 @@ export function drawCharacter2D(ctx: C2D, o: CharRenderOpts): void {
     ctx.beginPath();
     ctx.arc(hx, hy, 0.085 * pose.reach, 0, Math.PI * 2);
     ctx.fill();
-    ctx.fillStyle = rgba(skin.visor, 0.5 * pose.reach);
+    ctx.fillStyle = rgba(skin.accent, 0.5 * pose.reach);
     ctx.beginPath();
     ctx.arc(hx, hy, 0.14 * pose.reach, 0, Math.PI * 2);
     ctx.fill();

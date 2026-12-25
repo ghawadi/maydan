@@ -388,7 +388,7 @@ function Objective({ meta, hud, t, pick }: { meta: RoomMeta; hud: HudView; t: (k
       );
     }
   } else {
-    // FFA score modes: snowbrawl, knockback, fuse, overdrive
+    // FFA score modes: snowbrawl, knockback, fuse
     main = (
       <div className="top3">
         {players.slice(0, 3).map((p, i) => (
@@ -426,6 +426,7 @@ function Objective({ meta, hud, t, pick }: { meta: RoomMeta; hud: HudView; t: (k
 
 function FocusCard({ hud, meta, t }: { hud: HudView; meta: RoomMeta; t: (k: string, v?: any) => string }) {
   if (!hud.focusId) return null;
+  const infinite = !!meta.settings.infiniteEnergy;
   const skin = hud.focusSkin || 'omar';
   const teamColor = meta.settings.teams && meta.game.teams !== 'none' && (hud.focusTeam === 0 || hud.focusTeam === 1) ? TEAMS[hud.focusTeam] : null;
   const hpPct = Math.max(0, Math.min(100, (hud.hp / Math.max(1, hud.maxHp)) * 100));
@@ -452,11 +453,11 @@ function FocusCard({ hud, meta, t }: { hud: HudView; meta: RoomMeta; t: (k: stri
         </div>
         {hud.focusIsLocal && (
           <div className="fc-meta">
-            <span className="fc-qs">✦ {hud.qs}</span>
+            {infinite && <span className="fc-chip super">∞ {t('hud.infiniteEnergy')}</span>}
             {!!(hud.st & ST_SHIELD) && <span className="fc-chip shield">{t('hud.shield')}</span>}
             {!!(hud.st & ST_RAPID) && <span className="fc-chip rapid">{t('hud.rapid')}</span>}
             {!!(hud.st & ST_BOOST) && <span className="fc-chip boost">{t('hud.boost')}</span>}
-            {sup >= 100 && <span className="fc-chip super">{t('hud.superReady')}</span>}
+            {!infinite && sup >= 100 && <span className="fc-chip super">{t('hud.superReady')}</span>}
           </div>
         )}
       </div>
@@ -624,15 +625,7 @@ function LobbyHostPanel({ rt, ui, t, pick }: { rt: RoomClient; ui: UiState; t: (
   const showTarget = !NO_TARGET.has(meta.gameId) || game.custom;
   const humanCount = meta.players.filter((p) => !p.isBot).length;
   const botCount = meta.players.filter((p) => p.isBot).length;
-  const [linkCopied, setLinkCopied] = useState(false);
-  const joinUrl = typeof window !== 'undefined' ? `${window.location.origin}/join/${meta.code}` : '';
-  const copyLink = async () => {
-    if (await copyText(joinUrl)) {
-      setLinkCopied(true);
-      sfx.play('ui');
-      setTimeout(() => setLinkCopied(false), 1700);
-    }
-  };
+  const infiniteEnergy = !!meta.settings.infiniteEnergy;
 
   const setTarget = (v: number) => void rt.hostEmit('host:setSettings', { settings: { target: Math.max(1, Math.min(500, v)) } });
   const setMins = (v: number) => void rt.hostEmit('host:setSettings', { settings: { durationSec: Math.max(1, Math.min(15, v)) * 60 } });
@@ -676,20 +669,6 @@ function LobbyHostPanel({ rt, ui, t, pick }: { rt: RoomClient; ui: UiState; t: (
         </div>
       </div>
 
-      <div className="lp-invite">
-        <div className="lp-qr">
-          <QrCanvas text={joinUrl} size={132} />
-        </div>
-        <div className="lp-invite-info">
-          <span className="lp-label">{t('lobby.scanJoin')}</span>
-          <span className="lp-url" dir="ltr">{joinUrl.replace(/^https?:\/\//, '')}</span>
-          <span className="tiny muted">{t('lobby.qrHint')}</span>
-          <button type="button" className="btn btn-outline btn-xs" onClick={copyLink}>
-            {linkCopied ? t('lobby.linkCopied') : t('lobby.joinLink')}
-          </button>
-        </div>
-      </div>
-
       <div className="lp-quiz">
         <div>
           <span className="lp-label">{t('lobby.quiz')}</span>
@@ -700,7 +679,7 @@ function LobbyHostPanel({ rt, ui, t, pick }: { rt: RoomClient; ui: UiState; t: (
           {t('lobby.switchQuiz')}
         </button>
       </div>
-      {meta.totalQuestions === 0 && <div className="form-warn">{t('lobby.noQuestions')}</div>}
+      {meta.totalQuestions === 0 && !infiniteEnergy && <div className="form-warn">{t('lobby.noQuestions')}</div>}
 
       <div className="lp-settings">
         {game.teams === 'optional' && (
@@ -716,6 +695,17 @@ function LobbyHostPanel({ rt, ui, t, pick }: { rt: RoomClient; ui: UiState; t: (
             </div>
           </div>
         )}
+        <div className="lp-set-row">
+          <span>{t('lobby.infiniteEnergy')}</span>
+          <div className="seg sm">
+            <button className={infiniteEnergy ? 'active' : ''} onClick={() => void rt.hostEmit('host:setSettings', { settings: { infiniteEnergy: true } })}>
+              {t('common.on')}
+            </button>
+            <button className={!infiniteEnergy ? 'active' : ''} onClick={() => void rt.hostEmit('host:setSettings', { settings: { infiniteEnergy: false } })}>
+              {t('common.off')}
+            </button>
+          </div>
+        </div>
         {showTarget && (
           <div className="lp-set-row">
             <span>{t('lobby.target')}</span>
@@ -797,12 +787,18 @@ function LobbyHostPanel({ rt, ui, t, pick }: { rt: RoomClient; ui: UiState; t: (
         <span className="tiny muted">{botCount > 0 ? t('lobby.botCount', { n: botCount }) : t('lobby.addBot')} · {t('lobby.startHint')}</span>
       </div>
 
-      {!ui.pid && (
+      {ui.pid ? (
+        <>
+          <div className="lp-as">{t('lobby.playingAs', { name: meta.players.find((p) => p.id === ui.pid)?.name || '' })}</div>
+          <button className="btn btn-outline btn-block" onClick={() => void rt.hostEmit('host:leaveAsPlayer', {})}>
+            <Ico name="eye" size={17} /> {t('lobby.leaveAsPlayer')}
+          </button>
+        </>
+      ) : (
         <button className="btn btn-outline btn-block" onClick={() => void rt.hostEmit('host:joinAsPlayer', {})}>
           <Ico name="users" size={17} /> {t('lobby.joinAsPlayer')}
         </button>
       )}
-      {ui.pid && <div className="lp-as">{t('lobby.playingAs', { name: meta.players.find((p) => p.id === ui.pid)?.name || '' })}</div>}
 
       <button className="btn btn-primary btn-lg btn-block start-btn" onClick={start} disabled={starting}>
         {starting ? <Spinner size={18} /> : '▶'} {t('lobby.start')}
@@ -865,9 +861,10 @@ export default function Room() {
   const [q, setQ] = useState<ClientQuestion | null>(null);
   const [qState, setQState] = useState<'idle' | 'answering' | 'feedback'>('idle');
   const [selected, setSelected] = useState<string | null>(null);
-  const [fb, setFb] = useState<{ correct: boolean; points?: number; answerText?: string; error?: string } | null>(null);
+  const [fb, setFb] = useState<{ correct: boolean; answerText?: string; error?: string } | null>(null);
   const [cdLeft, setCdLeft] = useState(0);
   const [copied, setCopied] = useState(false);
+  const [linkCopied, setLinkCopied] = useState(false);
   const [pulseAnswer, setPulseAnswer] = useState(0);
 
   // ── create runtime ──
@@ -975,12 +972,12 @@ export default function Room() {
     return () => window.clearInterval(id);
   }, [qOpen]);
 
-  // pulse the answer button when super is not full
+  // pulse the answer button when super is not full (no answer button with infinite energy)
   useEffect(() => {
-    if (phase !== 'playing') return;
+    if (phase !== 'playing' || meta?.settings.infiniteEnergy) return;
     const id = window.setInterval(() => setPulseAnswer((v) => v + 1), 3800);
     return () => window.clearInterval(id);
-  }, [phase]);
+  }, [phase, meta?.settings.infiniteEnergy]);
 
   const toggleSound = () => {
     sfx.unlock();
@@ -999,11 +996,21 @@ export default function Room() {
     }
   };
 
+  const joinUrl = typeof window !== 'undefined' ? `${window.location.origin}/join/${upper}` : '';
+  const copyLink = async () => {
+    if (await copyText(joinUrl)) {
+      setLinkCopied(true);
+      sfx.play('ui');
+      setTimeout(() => setLinkCopied(false), 1700);
+    }
+  };
+
   const openQuestion = useCallback(() => {
     const c = rtRef.current;
     if (!c) return;
     const u = c.getUi();
     if (!u.meta || u.meta.phase !== 'playing') return;
+    if (u.meta.settings.infiniteEnergy) return; // infinite energy: no questions needed
     if (qOpen) return;
     if (!u.questions.length) {
       toast.push(t('hud.noQuiz'), 'info');
@@ -1054,9 +1061,9 @@ export default function Room() {
       sfx.play('ui');
       const res = await c.answer(q.id, opt);
       if (res.ok) {
-        setFb({ correct: !!res.correct, points: res.points, answerText: res.answerText });
+        setFb({ correct: !!res.correct, answerText: res.answerText });
         sfx.play(res.correct ? 'qok' : 'qbad');
-        if (res.correct && (res.points || 0) > 0) {
+        if (res.correct) {
           const u = c.getUi();
           if (u.hud && u.hud.localSup >= 100) sfx.play('superReady');
         }
@@ -1102,15 +1109,20 @@ export default function Room() {
   const focus = ui?.spectate.focusId || null;
   const controlled = (phase === 'lobby' || phase === 'playing') && !!ui?.pid && focus === ui.pid && !qOpen && !pauseOpen && ready;
   const showControls = controlled || (phase === 'lobby' && controlled);
+  const infiniteEnergy = !!meta?.settings.infiniteEnergy;
   const eliminatedHint = playing && !!ui?.pid && hud && !hud.localAlive && focus === ui.pid;
   const eliminationGame = meta ? ['royale', 'lava', 'fuse'].includes(meta.gameId) || meta.game.custom : false;
   const is3d = engine === '3d';
   const countdownN = hud?.countdownT ?? 0;
   const kickoff = playing && meta?.gameId === 'skyball' && hud?.mode?.freezeT > 0.05;
   const spectator = isHostView && meta && inGame && focus && focus !== ui?.pid ? hud?.focusName || '' : '';
-  const hintText = is3d
-    ? pick('WASD / arrows move · J attack · K dash · Space jump · E super · Q answer', 'WASD / الأسهم للحركة · J هجوم · K اندفاع · مسافة قفز · E قدرة · Q سؤال')
-    : pick('WASD / arrows move · J attack · K / Space dash · E super · Q answer', 'WASD / الأسهم للحركة · J هجوم · K / مسافة اندفاع · E قدرة · Q سؤال');
+  const hintText = infiniteEnergy
+    ? is3d
+      ? pick('WASD / arrows move · J attack · K dash · Space jump · E super (∞ energy)', 'WASD / الأسهم للحركة · J هجوم · K اندفاع · مسافة قفز · E قدرة (طاقة ∞)')
+      : pick('WASD / arrows move · J attack · K / Space dash · E super (∞ energy)', 'WASD / الأسهم للحركة · J هجوم · K / مسافة اندفاع · E قدرة (طاقة ∞)')
+    : is3d
+      ? pick('WASD / arrows move · J attack · K dash · Space jump · E super · Q answer', 'WASD / الأسهم للحركة · J هجوم · K اندفاع · مسافة قفز · E قدرة · Q سؤال')
+      : pick('WASD / arrows move · J attack · K / Space dash · E super · Q answer', 'WASD / الأسهم للحركة · J هجوم · K / مسافة اندفاع · E قدرة · Q سؤال');
 
   const soundToggleBtn = (
     <button className="hud-round-btn" onClick={toggleSound} title={t('common.sound')} aria-label={t('common.sound')}>
@@ -1184,11 +1196,38 @@ export default function Room() {
           {phase === 'lobby' && (
             <div className="lobby-layer">
               <div className="lobby-top">
-                <button className="code-chip glass" onClick={copyCode} title={t('lobby.copyCode')}>
-                  <span className="cc-label">{t('lobby.roomCode')}</span>
-                  <strong className="cc-code" dir="ltr">{upper}</strong>
-                  <span className="cc-copy">{copied ? <Ico name="check" size={16} /> : <Ico name="copy" size={16} />}</span>
-                </button>
+                <div className="lobby-top-left">
+                  {isHostView ? (
+                    <div className="invite-chip glass">
+                      <div className="inv-qr">
+                        <QrCanvas text={joinUrl} size={104} />
+                      </div>
+                      <div className="inv-main">
+                        <span className="inv-label">{t('lobby.scanJoin')}</span>
+                        <button type="button" className="inv-code" onClick={copyCode} title={t('lobby.copyCode')}>
+                          <strong dir="ltr">{upper}</strong>
+                          <span className="cc-copy">{copied ? <Ico name="check" size={14} /> : <Ico name="copy" size={14} />}</span>
+                        </button>
+                        <span className="inv-url" dir="ltr">{joinUrl.replace(/^https?:\/\//, '')}</span>
+                        <button type="button" className="btn btn-outline btn-xs inv-copy-btn" onClick={copyLink}>
+                          {linkCopied ? t('lobby.linkCopied') : t('lobby.joinLink')}
+                        </button>
+                      </div>
+                    </div>
+                  ) : (
+                    <button className="code-chip glass" onClick={copyCode} title={t('lobby.copyCode')}>
+                      <span className="cc-label">{t('lobby.roomCode')}</span>
+                      <strong className="cc-code" dir="ltr">{upper}</strong>
+                      <span className="cc-copy">{copied ? <Ico name="check" size={16} /> : <Ico name="copy" size={16} />}</span>
+                    </button>
+                  )}
+                  {isHostView && (
+                    <div className="lobby-hint glass">
+                      <Ico name="eye" size={16} />
+                      <span>{t('lobby.walkHintHost')}</span>
+                    </div>
+                  )}
+                </div>
                 <div className="lobby-top-right">
                   {isHostView && (
                     <div className="seg glass sm">
@@ -1215,13 +1254,7 @@ export default function Room() {
               </div>
 
               {isHostView ? (
-                <>
-                  <div className="lobby-hint glass">
-                    <Ico name="eye" size={16} />
-                    <span>{t('lobby.walkHintHost')}</span>
-                  </div>
-                  <LobbyHostPanel rt={rtRef.current!} ui={ui} t={t} pick={pick} />
-                </>
+                <LobbyHostPanel rt={rtRef.current!} ui={ui} t={t} pick={pick} />
               ) : (
                 <div className="lobby-player-card glass">
                   <div className="lpc-hero">
@@ -1260,7 +1293,7 @@ export default function Room() {
               </div>
 
               <div className="hud-top-right">
-                {playing && (
+                {playing && !infiniteEnergy && (
                   <button
                     key={pulseAnswer}
                     className={cx('answer-btn glass', qOpen && 'open', hud.localSup >= 100 && 'super-ready')}
@@ -1272,6 +1305,12 @@ export default function Room() {
                     {cdLeft > 0 && <span className="ans-cool" />}
                     {meta.totalQuestions === 0 && <span className="ans-none">0</span>}
                   </button>
+                )}
+                {playing && infiniteEnergy && (
+                  <div className="energy-chip glass" title={t('host.infiniteEnergyHint')}>
+                    <span className="ec-inf">∞</span>
+                    <span className="ans-label">{t('hud.infiniteEnergy')}</span>
+                  </div>
                 )}
                 {soundToggleBtn}
                 <button className="hud-round-btn" onClick={() => setPauseOpen(true)} aria-label={t('hud.menu')}>
@@ -1330,7 +1369,6 @@ export default function Room() {
               <div className="q-card glass">
                 <div className="q-head">
                   <span className="q-badge">{t('hud.question')}</span>
-                  {ui.localStreak > 1 && <span className="pill pill-amber">{t('hud.streak', { n: ui.localStreak })}</span>}
                   <button className="icon-btn" onClick={closeQuestion} aria-label={t('hud.skip')}>
                     ✕
                   </button>
@@ -1362,10 +1400,7 @@ export default function Room() {
                     {fb.error ? (
                       <span>{fb.error === 'eliminated' ? t('hud.eliminated') : fb.error === 'cooldown' ? pick('Slow down — try again in a moment.', 'تمهل قليلاً — حاول بعد لحظات.') : t('common.error')}</span>
                     ) : fb.correct ? (
-                      <>
-                        <strong>{t('hud.correct', { n: fb.points || 0 })}</strong>
-                        {ui.localStreak > 1 && <span> · {t('hud.streak', { n: ui.localStreak })}</span>}
-                      </>
+                      <strong>{t('hud.correct')}</strong>
                     ) : (
                       <>
                         <strong>{t('hud.wrong')}</strong>
@@ -1534,7 +1569,6 @@ function ResultsOverlay({ rt, ui, t, pick, isHostView }: { rt: RoomClient; ui: U
   const winnerRow = rows.find((r) => r.winner);
   const teamTotals = res.teams;
   const mvp = rows.find((r) => r.id === res.mvpId);
-  const quizChamp = rows.find((r) => r.id === res.quizChampionId);
   const mine = ui.pid ? rows.find((r) => r.id === ui.pid) : null;
   const reasonKey = `results.reason_${res.reason || 'done'}`;
   const reasonText = t(reasonKey) === reasonKey ? t('results.reason_done') : t(reasonKey);
@@ -1601,11 +1635,6 @@ function ResultsOverlay({ rt, ui, t, pick, isHostView }: { rt: RoomClient; ui: U
                 <Ico name="star" size={15} /> {t('results.mvp')}: <strong>{mvp.name}</strong>
               </span>
             )}
-            {quizChamp && quizChamp.qscore > 0 && (
-              <span className="champ-pill quiz">
-                ✦ {t('results.quizChampion')}: <strong>{quizChamp.name}</strong>
-              </span>
-            )}
           </div>
         </div>
 
@@ -1623,7 +1652,7 @@ function ResultsOverlay({ rt, ui, t, pick, isHostView }: { rt: RoomClient; ui: U
                 </div>
                 <strong className="pod-name">{row.name}</strong>
                 <span className="pod-score">{roundScore(row.score)}</span>
-                <span className="pod-sub">{row.correct + row.wrong > 0 ? t('results.accuracy') + ' ' + Math.round((row.correct / (row.correct + row.wrong)) * 100) + '%' : '—'}</span>
+                {teamsOn && <span className="pod-sub">{teamName(row.team === 1 ? 1 : 0, t)}</span>}
                 <div className="pod-base" />
               </div>
             );
@@ -1637,13 +1666,10 @@ function ResultsOverlay({ rt, ui, t, pick, isHostView }: { rt: RoomClient; ui: U
                 <th>#</th>
                 <th>{t('results.player')}</th>
                 <th>{t('results.score')}</th>
-                <th>{t('results.quizPoints')}</th>
-                <th>{t('results.accuracy')}</th>
               </tr>
             </thead>
             <tbody>
               {rows.map((r) => {
-                const acc = r.correct + r.wrong > 0 ? Math.round((r.correct / (r.correct + r.wrong)) * 100) : 0;
                 return (
                   <tr key={r.id} className={cx(r.winner && 'row-winner', r.id === ui.pid && 'row-me')}>
                     <td>{r.rank}</td>
@@ -1655,8 +1681,6 @@ function ResultsOverlay({ rt, ui, t, pick, isHostView }: { rt: RoomClient; ui: U
                       {teamsOn && <span className={cx('rt-team', `t${r.team === 1 ? 1 : 0}`)}>{teamName(r.team === 1 ? 1 : 0, t)}</span>}
                     </td>
                     <td><strong>{roundScore(r.score)}</strong></td>
-                    <td>{r.qscore}</td>
-                    <td>{t('results.correctShort', { c: r.correct, t: r.correct + r.wrong })}{r.correct + r.wrong > 0 ? ` · ${acc}%` : ''}</td>
                   </tr>
                 );
               })}

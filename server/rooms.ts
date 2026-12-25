@@ -16,7 +16,7 @@ import type {
   ZoneView,
   Engine,
 } from '../shared/types';
-import { COUNTDOWN_MS, MAX_PLAYERS, TICK_RATE, isTeamGame } from '../shared/types';
+import { COUNTDOWN_MS, MAX_PLAYERS, SUPER_MAX, TICK_RATE, isTeamGame } from '../shared/types';
 import { generateMap, type CustomMapConfig } from './mapgen';
 import { createMode } from './modes/index';
 import { createCustomMode } from './custom';
@@ -131,6 +131,7 @@ export class Room {
       teams: this.teamsOn,
       target: game.targetDefault,
       durationSec: game.durationDefault ?? 240,
+      infiniteEnergy: false,
     };
     this.refreshClientQuestions();
     this.setupFreshMap();
@@ -505,6 +506,27 @@ export class Room {
     return { ok: true };
   }
 
+  /** Host cancels playing alongside students and returns to spectator mode (lobby). */
+  hostLeaveAsPlayer(socket: Socket): ActionResult {
+    if (this.phase !== 'lobby') return { ok: false, error: 'phase' };
+    const pid = this.hostPlayerId;
+    socket.data.pid = undefined;
+    if (pid) {
+      const p = this.playersMap.get(pid);
+      if (p) {
+        this.mode.onPlayerRemoved(p);
+        this.playersMap.delete(p.id);
+        p.socketId = null;
+        p.con = false;
+      }
+      this.hostPlayerId = null;
+    }
+    socket.emit('room:you', { pid: null });
+    this.broadcastMeta();
+    this.broadcastSnapshot();
+    return { ok: true };
+  }
+
   hostAddBot(level = 1): ActionResult {
     if (this.phase !== 'lobby' && this.phase !== 'playing') return { ok: false, error: 'phase' };
     if (this.playersMap.size >= MAX_PLAYERS) return { ok: false, error: 'full' };
@@ -599,6 +621,9 @@ export class Room {
     }
     if (typeof patch.durationSec === 'number' && isFinite(patch.durationSec)) {
       this.settings.durationSec = clamp(Math.round(patch.durationSec), 60, 900);
+    }
+    if (typeof patch.infiniteEnergy === 'boolean') {
+      this.settings.infiniteEnergy = patch.infiniteEnergy;
     }
     this.broadcastMeta();
     if (this.phase === 'lobby') this.broadcastSnapshot();
@@ -720,6 +745,7 @@ export class Room {
     this.assignSpawnOrdinals();
     for (const p of this.playersMap.values()) {
       p.resetForRound();
+      if (this.settings.infiniteEnergy) p.sup = SUPER_MAX;
       if (!this.teamsOn) p.team = -1;
       else p.team = p.team === 1 ? 1 : 0;
     }
@@ -825,7 +851,6 @@ export class Room {
       teams = [Math.round(a * 100) / 100, Math.round(b * 100) / 100];
     }
     const mvpId = rows[0]?.id ?? null;
-    const quizChampionId = [...rows].sort((a, b) => b.qscore - a.qscore || b.correct - a.correct)[0]?.id ?? null;
     return {
       winnerTeam: wt,
       winnerId: wid,
@@ -833,7 +858,6 @@ export class Room {
       standings: rows,
       teams,
       mvpId,
-      quizChampionId,
     };
   }
 
@@ -860,7 +884,7 @@ export class Room {
     };
   }
 
-  onAnswer(socket: Socket, qid: unknown, answer: unknown): { ok: boolean; error?: string; correct?: boolean; points?: number; streak?: number; answerText?: string } {
+  onAnswer(socket: Socket, qid: unknown, answer: unknown): { ok: boolean; error?: string; correct?: boolean; answerText?: string } {
     const pid = socket.data.pid as string | undefined;
     if (!pid) return { ok: false, error: 'noplayer' };
     const p = this.playersMap.get(pid);
@@ -875,7 +899,7 @@ export class Room {
     p.qCdUntil = Math.max(p.qCdUntil, Date.now() + 1400);
     if (correct) this.fx({ t: 'qok', x: p.x, y: p.y, p: p.id });
     else this.fx({ t: 'qbad', x: p.x, y: p.y, p: p.id });
-    return { ok: true, correct: out.correct, points: out.points, streak: out.streak, answerText: q.answer };
+    return { ok: true, correct: out.correct, answerText: q.answer };
   }
 
   // ─── main loop ────────────────────────────────────────────────────────────
@@ -972,6 +996,12 @@ export class Room {
     }
     this.tickNo++;
     this.modeTime += dt;
+    // Infinite-energy option: keep everyone's Super fully charged so questions are optional
+    if (this.settings.infiniteEnergy) {
+      for (const p of this.playersMap.values()) {
+        if (p.alive) p.sup = SUPER_MAX;
+      }
+    }
     this.mode.tick(dt);
     if (this.phase !== 'playing') return;
     // 2. finalize status and inputs

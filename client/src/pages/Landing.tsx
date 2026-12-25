@@ -78,7 +78,7 @@ function HeroStage() {
           <span>Osaka</span>
         </div>
       </div>
-      <div className="stage-badge b1">+10 ⚡</div>
+      <div className="stage-badge b1">+25 ⚡</div>
       <div className="stage-badge b2">Super 100%</div>
       <div className="stage-score">
         <span className="sc-a">{t('hud.teamA')} 12</span>
@@ -144,11 +144,11 @@ export default function Landing() {
               </div>
               <dl className="hero-stats">
                 <div>
-                  <dt>12</dt>
+                  <dt>11</dt>
                   <dd>{t('landing.statGames')}</dd>
                 </div>
                 <div>
-                  <dt>6</dt>
+                  <dt>5</dt>
                   <dd>{t('landing.statUnique')}</dd>
                 </div>
                 <div>

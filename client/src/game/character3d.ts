@@ -1,5 +1,5 @@
 // Procedural 3D hero rig built from primitives, sharing the exact palette,
-// accessories, masked face + glowing visor and computePose() animation with
+// accessories, featureless skin-toned face and computePose() animation with
 // the 2D painter.
 
 import * as THREE from 'three';
@@ -32,8 +32,6 @@ const GEO = {
   torso: new THREE.CapsuleGeometry(0.265, 0.3, 6, 14),
   head: new THREE.SphereGeometry(0.25, 20, 16),
   hair: new THREE.SphereGeometry(0.268, 18, 14),
-  mask: new THREE.SphereGeometry(0.257, 20, 8, 0, Math.PI * 2, Math.PI * 0.5, Math.PI * 0.3),
-  visor: new THREE.SphereGeometry(0.265, 20, 8, Math.PI / 2 - 1.02, 2.04, Math.PI * 0.31, Math.PI * 0.2),
   shadow: new THREE.CircleGeometry(0.52, 24),
   ring: new THREE.TorusGeometry(0.54, 0.05, 8, 36),
   bubble: new THREE.SphereGeometry(0.95, 20, 14),
@@ -174,13 +172,6 @@ export class Character3D {
     const mTeam = this.makeMat(this.teamHex);
     const mDark = basic('#141830');
     this.extraMats.push(mDark);
-    // balaclava fabric + lower mask
-    const fabric = `#${new THREE.Color(skin.secondary).multiplyScalar(0.82).getHexString()}`;
-    const mFabric = this.makeMat(fabric);
-    const maskTone = `#${new THREE.Color(skin.secondary).lerp(new THREE.Color('#ffffff'), 0.12).getHexString()}`;
-    const mMask = this.makeMat(maskTone);
-    const mVisor = basic(skin.visor);
-    this.extraMats.push(mVisor);
 
     this.rig = new THREE.Group();
     this.upper = new THREE.Group();
@@ -239,23 +230,13 @@ export class Character3D {
     mkArm(-1, this.armA);
     mkArm(1, this.armB);
 
-    // ── head (masked, no exposed facial features) ──
+    // ── head: featureless face in the same tone as the skin (no eyes/mouth/mask) ──
     const hair = this.mesh(GEO.hair, mHair);
     hair.position.set(0, 0.135, -0.045);
     hair.scale.set(1.02, 0.86, 0.98);
-    const head = this.mesh(GEO.head, mFabric);
+    const head = this.mesh(GEO.head, mSkin);
     head.position.set(0, 0.1, 0.015);
-    const mask = this.mesh(GEO.mask, mMask);
-    mask.position.set(0, 0.1, 0.015);
-    const visor = this.mesh(GEO.visor, mVisor);
-    visor.position.set(0, 0.1, 0.015);
-    this.headGroup.add(hair, head, mask);
-    // glossy visor reflection bar
-    const gloss = this.mesh(new THREE.BoxGeometry(0.11, 0.022, 0.02), basic('#ffffff', { transparent: true, opacity: 0.65 }));
-    gloss.position.set(-0.06, 0.195, 0.262);
-    gloss.rotation.z = 0.18;
-    this.extraMats.push(gloss.material as THREE.Material);
-    this.headGroup.add(gloss);
+    this.headGroup.add(hair, head);
 
     // ── headgear ──
     if (skin.hat === 'antenna') {
@@ -275,7 +256,7 @@ export class Character3D {
       const brim = this.mesh(new THREE.BoxGeometry(0.32, 0.05, 0.27), mAccent);
       brim.position.set(0, 0.235, 0.3);
       brim.rotation.x = 0.12;
-      const btn = this.mesh(new THREE.SphereGeometry(0.045, 8, 8), mVisor);
+      const btn = this.mesh(new THREE.SphereGeometry(0.045, 8, 8), mAccent);
       btn.position.set(0, 0.44, 0);
       this.headGroup.add(dome, brim, btn);
     } else if (skin.hat === 'hood') {
@@ -358,8 +339,6 @@ export class Character3D {
       tailStripe.rotation.z = 0.16;
       this.headGroup.add(cloth, drapeL, drapeR, tail, cordA, cordB, tailStripe);
     }
-    // visor + gloss on top of everything
-    this.headGroup.add(visor);
 
     this.upper.add(this.headGroup);
     this.rig.add(this.upper);

@@ -8,7 +8,7 @@ const BASE = 'http://127.0.0.1:3000';
 const EDGE = 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe';
 const SHOTS = path.resolve('.tmp-shots');
 fs.mkdirSync(SHOTS, { recursive: true });
-const MODES = ['Snowbrawl', 'Knockback', 'Tag: Domination', 'Capture the Flag', 'Battle Royale', 'Floor is Lava', 'Vault Heist', 'Fuse Frenzy', 'Overdrive', 'Crown Keepers', 'Skyball', 'Sky Sprint', 'Star Rush'];
+const MODES = ['Snowbrawl', 'Knockback', 'Tag: Domination', 'Capture the Flag', 'Battle Royale', 'Floor is Lava', 'Vault Heist', 'Fuse Frenzy', 'Crown Keepers', 'Skyball', 'Sky Sprint', 'Star Rush'];
 
 const errors = [];
 async function main() {

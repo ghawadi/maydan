@@ -13,9 +13,6 @@ import {
   ANIM_HIT,
   PLAYER_RADIUS_2D,
   PLAYER_RADIUS_3D,
-  QUESTION_BOOST_MS,
-  QUESTION_SLOW_MS,
-  QUESTION_HEAL,
   QUESTION_SUPER,
   SUPER_MAX,
 } from '../../shared/types';
@@ -51,6 +48,7 @@ export function decTimers(p: ServerPlayer, dt: number): void {
   if (p.stunT > 0) p.stunT = Math.max(0, p.stunT - dt);
   if (p.slideT > 0) p.slideT = Math.max(0, p.slideT - dt);
   if (p.hitT > 0) p.hitT = Math.max(0, p.hitT - dt);
+  if (p.supLockT > 0) p.supLockT = Math.max(0, p.supLockT - dt);
   if (p.animT > 0) {
     p.animT = Math.max(0, p.animT - dt);
     if (p.animT === 0) p.anim = 0;
@@ -318,8 +316,9 @@ export function updateRespawns(room: Room, dt: number, cb?: (p: ServerPlayer) =>
 // ─── super & questions ──────────────────────────────────────────────────────
 
 export function trySuper(p: ServerPlayer): boolean {
-  if (!p.alive || p.stunT > 0 || p.sup < SUPER_MAX) return false;
+  if (!p.alive || p.stunT > 0 || p.sup < SUPER_MAX || p.supLockT > 0) return false;
   p.sup = 0;
+  p.supLockT = 0.9; // universal cast lock (prevents same-frame spam with infinite energy)
   setAnim(p, 4, 0.6);
   p.extraBits |= 64;
   return true;
@@ -327,34 +326,29 @@ export function trySuper(p: ServerPlayer): boolean {
 
 export interface AnswerOutcome {
   correct: boolean;
-  points: number;
-  streak: number;
 }
 
+/**
+ * Answering questions is ONLY the way to charge Super (the arena energy):
+ * no points, no heal, no speed changes. Correct = +Super energy for abilities,
+ * wrong = nothing. This is the Gimkit-style energy economy.
+ */
 export function applyAnswer(room: Room, p: ServerPlayer, correct: boolean): AnswerOutcome {
   if (correct) {
     p.correct++;
-    p.streak++;
-    const pts = 10 + Math.min(5, Math.max(0, p.streak - 1)) * 2;
-    p.qscore += pts;
     p.sup = Math.min(SUPER_MAX, p.sup + QUESTION_SUPER);
-    if (p.alive) {
-      heal(p, QUESTION_HEAL);
-      p.boostT = Math.max(p.boostT, QUESTION_BOOST_MS / 1000);
-    }
     room.mode.onQuestion?.(p, true);
-    return { correct: true, points: pts, streak: p.streak };
+    return { correct: true };
   }
   p.wrong++;
-  p.streak = 0;
-  if (p.alive) p.slowT = Math.max(p.slowT, QUESTION_SLOW_MS / 1000);
   p.qCdUntil = Math.max(p.qCdUntil, Date.now() + 1500);
   room.mode.onQuestion?.(p, false);
-  return { correct: false, points: 0, streak: 0 };
+  return { correct: false };
 }
 
 /** Bots answer questions on their own so the leaderboard stays lively. */
 export function simulateBotQuestions(room: Room, dt: number): void {
+  if (room.settings.infiniteEnergy) return; // nobody needs to answer when energy is infinite
   const hasQuiz = room.quiz.questions.length > 0;
   for (const p of room.playersMap.values()) {
     if (!p.isBot) continue;

@@ -30,11 +30,12 @@ interface Shrink {
   phase: 'wait' | 'shrink';
 }
 
-const WAIT_FIRST = 11;
-const WAIT = 7;
-const SHRINK_DUR = 6;
-const FACTOR = 0.68;
-const MIN_R = 3.0;
+// Generous pacing: plenty of time to fight before the sky island starts to shrink.
+const WAIT_FIRST = 18;
+const WAIT = 12;
+const SHRINK_DUR = 10;
+const FACTOR = 0.8;
+const MIN_R = 3.2;
 
 export class KnockbackMode implements ModeInstance {
   room: Room;

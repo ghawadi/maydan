@@ -3060,6 +3060,23 @@ html[lang='ar'] .sub-step-title {
 .lobby-top > * {
   pointer-events: auto;
 }
+.lobby-top-left {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  min-width: 0;
+  pointer-events: none;
+}
+.lobby-top-left > * {
+  pointer-events: auto;
+}
+.lobby-top-left .lobby-hint {
+  position: static;
+  inset-inline-start: auto;
+  top: auto;
+  max-width: 299px;
+}
 .code-chip {
   display: inline-flex;
   align-items: center;
@@ -3145,6 +3162,9 @@ html[lang='ar'] .cc-label {
   z-index: 21;
   background: rgba(10, 14, 32, 0.86);
   overscroll-behavior: contain;
+}
+.lobby-panel > * {
+  flex-shrink: 0;
 }
 .lp-head {
   display: flex;
@@ -3243,6 +3263,8 @@ html[lang='ar'] .lp-label {
   flex-direction: column;
   gap: 4px;
   max-height: 190px;
+  min-height: 44px;
+  flex-shrink: 0;
   overflow-y: auto;
   padding-inline-end: 2px;
 }
@@ -5392,20 +5414,20 @@ html[lang='ar'] .q-prompt {
   }
 }
 
-/* ─── QR invite & scanner ─────────────────────────────────────────────── */
-.lp-invite {
+/* ─── QR invite (replaces the room-code chip at the top corner) & scanner ── */
+.invite-chip {
   display: flex;
-  gap: 10px;
   align-items: center;
-  padding: 9px 10px;
-  border-radius: 14px;
-  background: rgba(255, 255, 255, 0.04);
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: 18px;
   border: 1px solid var(--line);
+  max-width: min(340px, calc(100vw - 24px));
 }
-.lp-qr {
+.inv-qr {
   background: #ffffff;
-  padding: 5px;
-  border-radius: 12px;
+  padding: 4px;
+  border-radius: 11px;
   line-height: 0;
   flex-shrink: 0;
 }
@@ -5413,23 +5435,87 @@ html[lang='ar'] .q-prompt {
   display: block;
   border-radius: 8px;
 }
-.lp-invite-info {
+.inv-main {
   display: flex;
   flex-direction: column;
-  gap: 3px;
-  min-width: 0;
   align-items: flex-start;
+  gap: 2px;
+  min-width: 0;
 }
-.lp-invite-info .lp-label {
-  margin: 0;
+.inv-label {
+  font-size: 0.64rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  color: var(--mint);
 }
-.lp-url {
+html[lang='ar'] .inv-label {
+  letter-spacing: 0;
+}
+.inv-code {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: transparent;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  color: var(--mint);
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 1.42rem;
+  letter-spacing: 0.14em;
+  line-height: 1.05;
+}
+.inv-code .cc-copy {
+  color: var(--muted);
+}
+.inv-code:hover .cc-copy {
+  color: var(--text);
+}
+.inv-url {
   font-family: ui-monospace, 'Cascadia Code', Consolas, monospace;
-  font-size: 0.7rem;
+  font-size: 0.66rem;
   color: #dde6ff;
-  word-break: break-all;
   direction: ltr;
   text-align: left;
+  max-width: 172px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.inv-copy-btn {
+  margin-top: 3px;
+  padding: 4px 9px;
+  font-size: 0.7rem;
+  min-height: 26px;
+}
+.energy-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 42px;
+  padding: 4px 12px 4px 6px;
+  border-radius: 16px;
+  border: 1px solid rgba(255, 209, 102, 0.45);
+  color: #ffe2a1;
+  font-weight: 800;
+  font-size: 0.82rem;
+  box-shadow: 0 0 18px rgba(255, 209, 102, 0.18);
+  white-space: nowrap;
+}
+.ec-inf {
+  width: 32px;
+  height: 32px;
+  border-radius: 11px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(135deg, #ffd166, #ff9e3d);
+  color: #201600;
+  font-size: 1.35rem;
+  font-weight: 800;
+  line-height: 1;
 }
 .field-head {
   display: flex;
@@ -5852,4 +5938,41 @@ html[data-theme='light'] .quiz-actions .btn-primary {
 }
 html[data-theme='light'] .side-user-info span {
   color: var(--muted);
+}
+
+/* mobile: keep the top-corner QR invite compact so the controls wrap cleanly */
+@media (max-width: 480px) {
+  .invite-chip {
+    padding: 6px 8px;
+    gap: 8px;
+    border-radius: 15px;
+  }
+  .inv-qr {
+    padding: 3px;
+    border-radius: 9px;
+  }
+  .inv-qr .qr-canvas {
+    width: 84px !important;
+    height: 84px !important;
+  }
+  .inv-label {
+    font-size: 0.58rem;
+  }
+  .inv-code {
+    font-size: 1.22rem;
+  }
+  .inv-url {
+    max-width: 132px;
+    font-size: 0.6rem;
+  }
+  .inv-copy-btn {
+    font-size: 0.64rem;
+    padding: 3px 7px;
+  }
+  .energy-chip .ans-label {
+    display: none;
+  }
+  .energy-chip {
+    padding: 4px;
+  }
 }

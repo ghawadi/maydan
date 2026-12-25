@@ -136,6 +136,7 @@ async function runGame(cookie: string, quizId: string, gameId: string, label: st
 
   const playStart = Date.now();
   const playStartSnapIdx = snaps.length;
+  let answerCorrect = false;
   // question answering check (first player answers using the real answer text)
   const quiz = await api(`/quizzes/${quizId}`, { cookie });
   const serverQuestions = quiz.data.quiz.questions as { id: string; answer: string }[];
@@ -153,9 +154,15 @@ async function runGame(cookie: string, quizId: string, gameId: string, label: st
         if (!res?.ok || res.correct) errors.push(`wrong answer mishandled ${JSON.stringify(res)}`);
       }
     }
+    // correct answer only gives Super energy (no quiz points)
+    const p0id = players[0]?.pid;
+    const lastSnap = snaps[snaps.length - 1]?.snap;
+    const me0 = lastSnap?.players.find((p) => p.id === p0id) as any;
+    if (me0 && (me0.qs || 0) !== 0) errors.push('quiz points were awarded for an answer');
+    if (me0 && (me0.sup || 0) < 25) errors.push(`correct answer did not charge Super (sup=${me0.sup})`);
+    else if (me0) answerCorrect = true;
   }
 
-  let answerCorrect = false;
   // input loop
   const dirs = [
     [1, 0],
@@ -167,7 +174,6 @@ async function runGame(cookie: string, quizId: string, gameId: string, label: st
     [1, -1],
     [-1, 1],
   ];
-  let lastQscore = 0;
   while (Date.now() - playStart < playMs) {
     const t = (Date.now() - playStart) / 1000;
     const d = dirs[Math.floor(t / 0.9) % dirs.length];
@@ -189,7 +195,7 @@ async function runGame(cookie: string, quizId: string, gameId: string, label: st
   const playHZ = playSnaps.length / Math.max(0.5, (playEnd - playStart) / 1000);
   if (playHZ < 12) errors.push(`low snapshot rate ${playHZ.toFixed(1)} Hz`);
   if (meta.phase === 'playing') {
-    // movement & qscore checks from actual player views
+    // movement checks from actual player views
     const p0 = players[0]?.pid;
     const samples = playSnaps.map((x) => x.snap.players.find((p) => p.id === p0)).filter(Boolean) as any[];
     if (samples.length > 5) {
@@ -197,7 +203,7 @@ async function runGame(cookie: string, quizId: string, gameId: string, label: st
       for (let i = 1; i < samples.length; i++) moved += Math.hypot(samples[i].x - samples[i - 1].x, samples[i].y - samples[i - 1].y);
       notes.push(`moved=${moved.toFixed(1)} units, snapshots=${playSnaps.length}`);
       const maxQ = Math.max(0, ...samples.map((s) => s.qs || 0));
-      if (maxQ >= 10) answerCorrect = true;
+      if (maxQ !== 0) errors.push('quiz points must stay 0 (questions only give energy)');
       if (moved < 0.5) errors.push('player did not move (prediction/input broken?)');
       const last = samples[samples.length - 1];
       if (!last.ack || last.ack < 10) errors.push(`inputs not acknowledged (ack=${last.ack})`);
@@ -207,7 +213,6 @@ async function runGame(cookie: string, quizId: string, gameId: string, label: st
     const modeKeys = Object.keys(playSnaps[Math.floor(playSnaps.length / 2)]?.snap.mode || {}).join(',');
     notes.push(`mode={${modeKeys.slice(0, 90)}}`);
   }
-  void lastQscore;
 
   // end game
   if (meta.phase === 'playing' || meta.phase === 'countdown') {
@@ -281,6 +286,57 @@ async function main(): Promise<void> {
     console.log(`        ${r.notes.join(' · ')}`);
     if (!r.ok) fails++;
     await sleep(250);
+  }
+
+  // ── dedicated checks: host settings, infinite-energy option, host leave-as-player ──
+  if (!only || only.includes('options')) {
+    const optErrors: string[] = [];
+    const created = await api('/rooms', {
+      method: 'POST',
+      cookie,
+      body: { quizId: quiz.id, gameId: 'snowbrawl', settings: { teams: false, target: 7, durationSec: 120, bots: 2, botLevel: 2, infiniteEnergy: true } },
+    });
+    if (created.status !== 200) optErrors.push(`create failed ${created.status}`);
+    const code = created.data?.code as string;
+    const host = await connect(cookie);
+    let meta: RoomMeta = (await emitAck<any>(host, 'host:join', { code })).meta;
+    let lastSnap: Snapshot | null = null;
+    let hostYou: string | null | undefined = undefined;
+    host.on('room:meta', (m: RoomMeta) => (meta = m));
+    host.on('snap', (s: Snapshot) => (lastSnap = s));
+    host.on('room:you', (p: { pid: string | null }) => (hostYou = p.pid));
+    await sleep(350);
+    if (meta.settings.infiniteEnergy !== true) optErrors.push('infiniteEnergy setting not applied');
+    if (meta.settings.target !== 7) optErrors.push(`target setting not applied (${meta.settings.target})`);
+    if (meta.settings.durationSec !== 120) optErrors.push(`duration setting not applied (${meta.settings.durationSec})`);
+    if (meta.players.filter((p) => p.isBot).length !== 2) optErrors.push('bots setting not applied');
+    if (meta.players.filter((p) => p.isBot && p.botLevel === 2).length !== 2) optErrors.push('botLevel setting not applied');
+    // host joins then cancels playing in the lobby
+    await emitAck(host, 'host:joinAsPlayer', {});
+    await sleep(200);
+    if (!meta.hostPlayerId) optErrors.push('host did not join as player');
+    await emitAck(host, 'host:leaveAsPlayer', {});
+    await sleep(250);
+    if (meta.hostPlayerId) optErrors.push('host player slot not cleared');
+    if (hostYou !== null) optErrors.push(`host room:you pid not cleared (${JSON.stringify(hostYou)})`);
+    if (meta.players.some((p) => p.host)) optErrors.push('host entity still in player list');
+    // start and confirm everyone stays at 100 Super without answering
+    await emitAck(host, 'host:start', {});
+    const tw = Date.now();
+    while (Date.now() - tw < 9000 && meta.phase !== 'playing') await sleep(60);
+    await sleep(1200);
+    const snap = lastSnap as Snapshot | null;
+    if (!snap) optErrors.push('no snapshot in infinite energy game');
+    else {
+      const alive = snap.players.filter((p) => p.alive);
+      if (!alive.length) optErrors.push('no alive players');
+      if (alive.some((p) => p.sup < 100)) optErrors.push('infinite energy did not keep Super full');
+      if (alive.some((p) => (p as any).qs > 0)) optErrors.push('quiz points appeared in infinite energy game');
+    }
+    await emitAck(host, 'host:end', {});
+    host.close();
+    console.log(`[sim] ${optErrors.length ? '✗' : '✓'} options       ${optErrors.length ? 'ERRORS: ' + optErrors.join(' | ') : 'host settings + infinite energy + cancel host-player OK'}`);
+    if (optErrors.length) fails++;
   }
 
   console.log(`\n[sim] done: ${results.length} games, ${fails} failure(s)`);

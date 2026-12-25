@@ -330,12 +330,8 @@ export class HeistMode implements ModeInstance {
     }
   }
 
-  onQuestion(p: ServerPlayer, correct: boolean): void {
-    if (!correct) return;
-    const room = this.room;
-    if (room.phase !== 'playing' || !p.alive) return;
-    this.dropCoins(room, p.x, p.y, 2);
-    room.fx({ t: 'bonus', x: p.x, y: p.y, p: p.id });
+  onQuestion(_p: ServerPlayer, _correct: boolean): void {
+    // Questions only charge Super energy (handled by applyAnswer); no bonus coins.
   }
 
   onKilled(victim: ServerPlayer, _killer?: ServerPlayer): void {

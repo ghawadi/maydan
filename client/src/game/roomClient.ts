@@ -61,7 +61,6 @@ export interface HudView {
   sup: number;
   st: number;
   score: number;
-  qs: number;
   timeLeft: number;
   mode: any;
   players: UiPlayer[];
@@ -85,15 +84,12 @@ export interface UiState {
   isHost: boolean;
   hud: HudView | null;
   spectate: { overview: boolean; selId: string | null; focusId: string | null };
-  localStreak: number;
 }
 
 export interface AnswerAck {
   ok: boolean;
   error?: string;
   correct?: boolean;
-  points?: number;
-  streak?: number;
   answerText?: string;
 }
 
@@ -179,7 +175,6 @@ export class RoomClient {
   // questions
   private recentQ: string[] = [];
   private qCooldownUntil = 0;
-  private localStreak = 0;
 
   // rendering
   private stage: HTMLElement | null = null;
@@ -220,7 +215,6 @@ export class RoomClient {
       isHost: this.isHost,
       hud: null,
       spectate: { overview: true, selId: null, focusId: null },
-      localStreak: 0,
     };
   }
 
@@ -299,7 +293,8 @@ export class RoomClient {
         socket.on('room:you', (p: { pid: string | null }) => {
           this.pid = p.pid || null;
           if (this.isHost) {
-            this.overview = false;
+            // joining as a player switches to own POV; leaving it returns to the map overview
+            this.overview = !this.pid;
             this.selId = this.pid;
             this.resetPrediction();
           }
@@ -371,7 +366,6 @@ export class RoomClient {
           questions: this.questions,
           pid: this.pid,
           isHost: this.isHost,
-          localStreak: this.localStreak,
           spectate: {
             overview: this.overview,
             selId: this.selId,
@@ -842,9 +836,6 @@ export class RoomClient {
         clearTimeout(timer);
         if (res && res.ok) {
           this.qCooldownUntil = Date.now() + 1500;
-          this.localStreak = res.correct ? res.streak || 0 : 0;
-          this.ui = { ...this.ui, localStreak: this.localStreak };
-          this.notify();
         }
         resolve(res || { ok: false, error: 'unknown' });
       });
@@ -1284,7 +1275,6 @@ export class RoomClient {
       sup: fv ? fv.sup : 0,
       st: fv ? fv.st : 0,
       score: fv ? fv.score : 0,
-      qs: fv ? fv.qs : 0,
       timeLeft: typeof mode.timeLeft === 'number' ? mode.timeLeft : Math.max(0, meta.settings.durationSec - (meta.startedAt ? (Date.now() + this.serverOffset - meta.startedAt) / 1000 : 0)),
       mode,
       players,

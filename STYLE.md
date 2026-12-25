@@ -67,8 +67,8 @@ Defined as CSS custom properties in `client/src/styles.css`.
 | `--mint` | `#2BE3A4` | Primary action, success, Team 0 **Falcons** (الصقور), focus. |
 | `--sky` | `#4DC3FF` | Info, 2D engine badge, links, boost pads. |
 | `--coral` | `#FF5D73` | Team 1 **Wolves** (الذئاب), errors, danger, wrong answers. |
-| `--amber` | `#FFC857` | Rewards, quiz points, super meter, coins, MVP. |
-| `--violet` | `#8B7CFF` | Teleporters, quiz champion, custom accents. |
+| `--amber` | `#FFC857` | Rewards, super energy meter, coins, MVP. |
+| `--violet` | `#8B7CFF` | Teleporters, custom accents. |
 | `--pink` | `#FF4FD8` | 3D engine badge, Tag neon accent, race rails. |
 | `--orange` | `#FF7A3D` | Lava, bomb, Heist/CTF highlights. |
 
@@ -162,7 +162,7 @@ Arabic typography: `html[lang="ar"]` resets letter-spacing on headings and eyebr
 - Compact 9×12 px cells, 0.72 rem uppercase tracked headers on 3 % white, hairline rows, winner rows tinted amber 6 %, “my row” tinted sky 7 %, correct answers in mint.
 
 ### QR invite & scanner
-- **Host lobby invite (`.lp-invite`):** a white rounded QR tile (116 px QR rendered on canvas by `qrcode`) beside a “Scan to join” label, the `host/join/CODE` URL in monospace (`dir="ltr"`), a hint and a **Copy join link** outline button with a mint “copied” state.
+- **Host lobby invite (`.invite-chip`):** sits in the top corner in place of the room-code chip (top-left in LTR, top-right in RTL) — **never inside the lobby panel**, so the panel’s player list (`.lp-players`, given `min-height` + `flex-shrink: 0`) stays visible on every screen size. It holds a white rounded QR tile (104 px canvas QR from `qrcode`; 84 px on phones), a mint “Scan to join” label, the click-to-copy 5-letter room code, the `host/join/CODE` URL in monospace (`dir="ltr"`) and a **Copy join link** outline button with a mint “copied” state. The host hint sits directly beneath it in `.lobby-top-left`; the host keeps the plain `.code-chip` for non-lobby phases.
 - **Join scanner (`.scan-box`):** camera preview `4/3` video with four mint corner brackets; opened from the **Scan QR code** button in the Room code field header via a modal. Uses `getUserMedia({ facingMode: 'environment' })` and `jsqr` scanning throttled to ~7 fps; recognizes `/join/CODE`, `?code=CODE` or a bare 5-character code; friendly coral error strip when the camera is unavailable or the code is not a Maydan room.
 
 ### Quiz editor (compact layout)
@@ -183,7 +183,7 @@ Arabic typography: `html[lang="ar"]` resets letter-spacing on headings and eyebr
 | Blob drift | 16 s alternate scale/translate | Landing background |
 | Soft pulse | opacity .72 ↔ 1, 1.6 s | Objective timers, contested zones |
 | Answer pulse | ring glow bump every 3.8 s (82–92 % keyframe) | In-game “? Answer” button |
-| Super glow | shadow & brightness pulse, 1.2 s | Super button / meter at 100 %, overdrive |
+| Super glow | shadow & brightness pulse, 1.2 s | Super button / meter at 100 % (always on with Infinite energy) |
 | Countdown pop | scale 1→1.08→1, 0.9 s | Big 3-2-1 numerals |
 | Toast | translateY(10px) + fade, 220 ms | Notifications |
 
@@ -226,7 +226,7 @@ Ten shared themes drive both renderers (floor palette, pattern, wall side/top/ed
 | `wild` | Battle Royale | rich green grass, tufts | mossy block tops, leafy trees | overgrown jungle |
 | `volcano` | Floor is Lava | charcoal basalt with ember cracks | dark basalt, glowing orange cracks, obsidian shards | volcanic night |
 | `vault` | Vault Heist | navy tiles with studs | gold-trimmed dark slabs, gold crystal clusters | bank vault |
-| `foundry` | Fuse Frenzy, Overdrive | teal industrial plates | slate blocks with orange edges, crystal clusters | dynamite factory |
+| `foundry` | Fuse Frenzy | teal industrial plates | slate blocks with orange edges, crystal clusters | dynamite factory |
 | `temple` | Crown Keepers (3D) | lavender tiles | plum blocks with pale caps, pillars topped with golden orbs | cloud temple |
 | `sky` | Skyball (3D) | striped stadium turf with white markings & team-colored goal arcs | white/yellow low barriers, nets, posts | open-air stadium |
 | `race` | Sky Sprint (3D) | instanced navy tiles with cyan/magenta neon rails, no wall boxes, floating in starry void | glowing checkpoint gates, checker start line, boost chevrons | neon sky circuit |
@@ -268,14 +268,14 @@ Ten shared themes drive both renderers (floor palette, pattern, wall side/top/ed
 └────────────────────────────────────────────────────────────────────────────┘
 ```
 
-- **Top-left:** objective card (scores, alive count, raid timers, zone pips, goal bars, Knockback “Island shrinks in Ns” / “The island is shrinking!” note) above the focus hero card (42 px avatar, name + team dot + “You” chip + score, HP bar, Super bar, quiz points + status chips). Maximum 43 vw on phones to protect the play field.
-- **Top-right:** Answer button (amber `?` tile + label; pulses; label hides < 480 px), sound toggle, menu. All ≥ 38 px. Both top clusters keep their physical corners (left cluster left, buttons right) in RTL too.
+- **Top-left:** objective card (scores, alive count, raid timers, zone pips, goal bars, Knockback “Island shrinks in Ns” / “The island is shrinking!” note) above the focus hero card (42 px avatar, name + team dot + “You” chip + score, HP bar, Super bar, status chips — and an amber “∞ Infinite energy” chip when the host enabled infinite energy). No quiz points are shown. Maximum 43 vw on phones to protect the play field.
+- **Top-right:** Answer button (amber `?` tile + label; pulses; label hides < 480 px), sound toggle, menu. All ≥ 38 px. With **Infinite energy** the Answer button is replaced by `.energy-chip` — an amber ∞ tile + “Infinite energy” label (label hides on phones). Both top clusters keep their physical corners (left cluster left, buttons right) in RTL too.
 - **Top-center (host):** Director bar: overview chip + player chips (26 px avatar, name, “You”, dead marker) + prev/next arrows; scrolls horizontally with the active chip auto-centered; compact mode hides the label on phones.
 - **Bottom-left:** virtual joystick zone 158 px (base 116 px, knob 52 px, mint→sky gradient) with dynamic pointer capture; hidden on fine-pointer devices unless a touch is detected.
 - **Bottom-right:** action cluster — Attack 78 px pink gradient primary; Dash 58 px sky-tinted, Jump 48 px neutral (3D only), Super 58 px with conic meter ring and amber ready glow; desktop version is slightly smaller & translucent with key hints above each button.
 - **Overlays:** countdown card (huge gradient number, mode name, objective, control hint); kickoff tag for Skyball; pulsing “Watching {name}” pill for the host; respawn/eliminated banner in coral; low-HP red radial vignette; subtle corner vignette.
-- **Question sheet:** centered card (26 px radius) with mint “QUESTION” eyebrow, optional streak pill, large prompt, four options with A–D key caps, right/wrong states, feedback strip (mint/coral), footer with Close + Next (cooldown countdown), and the note that the match keeps running.
-- **Results:** glass overlay with eyebrow (game · quiz), “Match results”, MVP & quiz champion chips, winner banner (team colors or solo hero avatar with crown badge; “It’s a draw!” fallback), 3-place podium (2-1-3 order, first raised, gold base), full table (rank, player + avatars + team chip, score, quiz pts, accuracy), and host actions (Play again / Back to lobby / Leave).
+- **Question sheet:** centered card (26 px radius) with mint “QUESTION” eyebrow, large prompt, four options with A–D key caps, right/wrong states, feedback strip (mint “Correct! Super charged.” / coral “Not quite” + correct answer), footer with Close + Next (cooldown countdown), and the note that the match keeps running.
+- **Results:** glass overlay with eyebrow (game · quiz), “Match results”, MVP chip, winner banner (team colors or solo hero avatar with crown badge; “It’s a draw!” fallback), 3-place podium (2-1-3 order, first raised, gold base; team label under the score in team modes), full table (rank, player + avatars + team chip, score), and host actions (Play again / Back to lobby / Leave).
 
 Touch targets are at least 44 px; all interactive HUD nodes stop pointer propagation so canvas mouse-attack never fires through them. Text on overlays is 0.72 rem or larger, with strong contrast on dark glass.
 
@@ -306,6 +306,8 @@ Touch targets are at least 44 px; all interactive HUD nodes stop pointer propaga
 - [ ] `prefers-reduced-motion` respected; no flashing above 3 Hz (answer pulse is gentle, storm dashes drift slowly).
 - [ ] Arabic: RTL screenshots for landing, dashboard, lobby, HUD, question sheet, results; logical properties verified; numbers/latin strings render LTR inside RTL; gameplay controls keep joystick left / actions right physically.
 - [ ] Light & dark themes verified on landing, auth, dashboard, quizzes, quiz editor, host, join; game room & hero stage stay dark in light mode.
-- [ ] Lobby QR renders a scannable code; join-page scanner modal opens and handles camera-unavailable gracefully.
+- [ ] Lobby QR invite sits in the top corner (replacing the room-code chip), renders a scannable code, never sits inside the lobby panel, and `.lp-players` stays visible from 360 px phones to desktop; join-page scanner modal opens and handles camera-unavailable gracefully.
+- [ ] Infinite energy toggle works from Host page and lobby: HUD shows the ∞ chip (no Answer button), Super stays full, and the Lobby host can cancel playing as a player.
+- [ ] Character faces are featureless skin-toned heads (no eyes/mouth/mask/visor) in 2D HUD, avatars and 3D.
 - [ ] Screen sizes QA: 360×740, 390×844, 768×1024, 1280×800, 1440×900, and landscape 844×390.
 - [ ] No console errors during the full E2E journey; audio only after user gesture.

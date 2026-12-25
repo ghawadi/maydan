@@ -70,9 +70,6 @@ export default function HistoryPage() {
                           <th>#</th>
                           <th>{t('history.colPlayer')}</th>
                           <th>{t('history.colScore')}</th>
-                          <th>{t('history.colQuiz')}</th>
-                          <th>{t('history.colCorrect')}</th>
-                          <th>{t('history.colWrong')}</th>
                         </tr>
                       </thead>
                       <tbody>
@@ -84,9 +81,6 @@ export default function HistoryPage() {
                               {p.winner ? <span className="pill tiny pill-unique">★</span> : null}
                             </td>
                             <td>{p.score}</td>
-                            <td>{p.qscore}</td>
-                            <td>{p.correct}</td>
-                            <td>{p.wrong}</td>
                           </tr>
                         ))}
                       </tbody>

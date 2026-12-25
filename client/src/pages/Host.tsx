@@ -19,6 +19,7 @@ export default function Host() {
   const [quizId, setQuizId] = useState('');
   const [gameId, setGameId] = useState('snowbrawl');
   const [teams, setTeams] = useState(true);
+  const [infiniteEnergy, setInfiniteEnergy] = useState(false);
   const [target, setTarget] = useState(25);
   const [minutes, setMinutes] = useState(4);
   const [bots, setBots] = useState(0);
@@ -120,6 +121,7 @@ export default function Host() {
             durationSec: minutes * 60,
             bots,
             botLevel,
+            infiniteEnergy,
           },
         },
       });
@@ -284,6 +286,20 @@ export default function Host() {
                       <span className="pill">{game?.teams === 'only' ? t('host.teamsOn') : t('host.teamsOff')}</span>
                     )}
                   </div>
+                  <div className="setting-row">
+                    <div>
+                      <strong>{t('host.infiniteEnergy')}</strong>
+                      <p className="muted small">{t('host.infiniteEnergyHint')}</p>
+                    </div>
+                    <div className="seg sm">
+                      <button type="button" className={infiniteEnergy ? 'active' : ''} onClick={() => setInfiniteEnergy(true)}>
+                        {t('common.on')}
+                      </button>
+                      <button type="button" className={!infiniteEnergy ? 'active' : ''} onClick={() => setInfiniteEnergy(false)}>
+                        {t('common.off')}
+                      </button>
+                    </div>
+                  </div>
                   {showTarget && (
                     <div className="setting-row">
                       <div>
@@ -373,6 +389,10 @@ export default function Host() {
                   <div>
                     <dt>{t('host.duration')}</dt>
                     <dd>{t('host.durationMinutes', { n: minutes })}</dd>
+                  </div>
+                  <div>
+                    <dt>{t('host.infiniteEnergy')}</dt>
+                    <dd>{infiniteEnergy ? t('common.on') : t('common.off')}</dd>
                   </div>
                   <div>
                     <dt>{t('host.bots')}</dt>

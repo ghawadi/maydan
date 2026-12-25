@@ -252,8 +252,8 @@ export class SnowbrawlMode implements ModeInstance {
     }
   }
 
-  onQuestion(p: ServerPlayer, correct: boolean): void {
-    if (correct && p.alive) p.rapidT = Math.max(p.rapidT, 2.2);
+  onQuestion(_p: ServerPlayer, _correct: boolean): void {
+    // Questions only charge Super energy (handled by applyAnswer); no extra perks.
   }
 
   onKilled(victim: ServerPlayer, killer?: ServerPlayer): void {

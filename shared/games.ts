@@ -1,8 +1,8 @@
 import type { GameMeta } from './types';
 
 // ─── Native game catalog ────────────────────────────────────────────────────
-// 12 out-of-the-box competitive modes: 8 two-dimensional, 4 three-dimensional.
-// Six of them (Vault Heist, Fuse Frenzy, Overdrive, Crown Keepers, Skyball, Sky Sprint) are Maydan originals.
+// 11 out-of-the-box competitive modes: 8 two-dimensional, 3 three-dimensional.
+// Five of them (Vault Heist, Fuse Frenzy, Crown Keepers, Skyball, Sky Sprint) are Maydan originals.
 
 export const GAMES: GameMeta[] = [
   {
@@ -160,26 +160,6 @@ export const GAMES: GameMeta[] = [
     order: 8,
   },
   {
-    id: 'overdrive',
-    engine: '2d',
-    teams: 'optional',
-    unique: true,
-    nameEn: 'Overdrive',
-    nameAr: 'أوفردرايف',
-    descEn: 'Infinite-energy brawl. Your Super is permanently charged — blast, dash and nova rivals without answering a single question.',
-    descAr: 'معركة بالطاقة اللانهائية. قدرتك الخاصة مشحونة دائماً — انفجر واندفع وأطلق العنان دون الحاجة للإجابة على أي سؤال.',
-    tagEn: 'Maydan original · infinite Super',
-    tagAr: 'حصري لميدان · قدرة لا نهائية',
-    accent: '#8B7CFF',
-    accent2: '#FFD166',
-    icon: 'bolt',
-    theme: 'foundry',
-    speed: 4.8,
-    targetDefault: 20,
-    durationDefault: 240,
-    order: 9,
-  },
-  {
     id: 'crown',
     engine: '3d',
     teams: 'optional',
@@ -197,7 +177,7 @@ export const GAMES: GameMeta[] = [
     speed: 7.0,
     targetDefault: 60,
     durationDefault: 300,
-    order: 10,
+    order: 9,
   },
   {
     id: 'skyball',
@@ -217,7 +197,7 @@ export const GAMES: GameMeta[] = [
     speed: 7.2,
     targetDefault: 5,
     durationDefault: 300,
-    order: 11,
+    order: 10,
   },
   {
     id: 'sprint',
@@ -237,7 +217,7 @@ export const GAMES: GameMeta[] = [
     speed: 7.4,
     targetDefault: 3,
     durationDefault: 240,
-    order: 12,
+    order: 11,
   },
 ];
 

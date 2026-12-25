@@ -264,6 +264,8 @@ export interface RoomSettings {
   teams: boolean;
   target: number;
   durationSec: number;
+  /** Host option: Super is always full, questions are optional. */
+  infiniteEnergy?: boolean;
 }
 
 export interface LobbyPlayer {

@@ -143,6 +143,7 @@ export class ServerPlayer {
   hitT = 0;
   tpCd = 0;
   qCdUntil = 0;
+  supLockT = 0;
 
   anim = 0;
   speedMul = 1;
@@ -190,6 +191,7 @@ export class ServerPlayer {
     this.boostT = this.slowT = this.shieldT = this.rapidT = this.invulnT = 0;
     this.stunT = this.slideT = this.animT = this.hitT = this.tpCd = 0;
     this.qCdUntil = 0;
+    this.supLockT = 0;
     this.anim = 0;
     this.speedMul = 1;
     this.sp = 1;
